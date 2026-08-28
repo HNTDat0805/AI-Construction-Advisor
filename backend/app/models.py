@@ -284,3 +284,323 @@ class ConstructionSurveyPublic(ConstructionSurveyBase):
 class ConstructionSurveysPublic(SQLModel):
     data: list[ConstructionSurveyPublic]
     count: int
+
+
+# ==============================================================================
+# WEEK 3: ENUMS & DOMAIN ENTITIES
+# ==============================================================================
+
+
+class MaterialCategory(StrEnum):
+    FOUNDATION = "foundation"
+    STRUCTURE = "structure"
+    WALL = "wall"
+    ROOF = "roof"
+    FINISHING = "finishing"
+    OTHER = "other"
+
+
+class MaterialPriceStatus(StrEnum):
+    AVAILABLE = "available"
+    STALE = "stale"
+    UNAVAILABLE = "unavailable"
+
+
+class HousePlanRoomBase(SQLModel):
+    room_type: RoomType
+    quantity: int = Field(gt=0, description="Số lượng phòng")
+    target_area: float = Field(gt=0, description="Diện tích dự kiến (m²)")
+
+
+class HousePlanRoom(HousePlanRoomBase, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    house_plan_id: uuid.UUID = Field(
+        foreign_key="houseplan.id", nullable=False, ondelete="CASCADE"
+    )
+    house_plan: HousePlan = Relationship(back_populates="rooms")
+
+
+class HousePlanBase(SQLModel):
+    code: str = Field(unique=True, index=True, max_length=64, description="Mã mẫu nhà")
+    title: str = Field(min_length=1, max_length=255, description="Tên mẫu nhà")
+    architectural_style: str = Field(max_length=100, description="Phong cách kiến trúc")
+    min_land_area: float = Field(gt=0, description="Diện tích đất tối thiểu (m²)")
+    max_land_area: float = Field(gt=0, description="Diện tích đất tối đa (m²)")
+    min_land_width: float = Field(gt=0, description="Chiều rộng đất tối thiểu (m)")
+    min_land_length: float = Field(gt=0, description="Chiều dài đất tối thiểu (m)")
+    number_of_floors: int = Field(ge=1, description="Số tầng")
+    bedroom_count: int = Field(ge=0, description="Số phòng ngủ")
+    bathroom_count: int = Field(ge=0, description="Số phòng tắm")
+    estimated_construction_area: float = Field(
+        gt=0, description="Diện tích sàn xây dựng (m²)"
+    )
+    reference_cost_range_min: float = Field(
+        gt=0, description="Khoảng chi phí tham khảo tối thiểu (Dùng cho sơ bộ)"
+    )
+    reference_cost_range_max: float = Field(
+        gt=0, description="Khoảng chi phí tham khảo tối đa (Dùng cho sơ bộ)"
+    )
+    description: str | None = Field(default=None, max_length=2000)
+
+
+class HousePlan(HousePlanBase, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    created_at: datetime | None = Field(
+        default_factory=get_datetime_utc,
+        sa_type=DateTime(timezone=True),  # type: ignore
+    )
+    rooms: list[HousePlanRoom] = Relationship(
+        back_populates="house_plan", cascade_delete=True
+    )
+
+
+class HousePlanRoomPublic(HousePlanRoomBase):
+    id: uuid.UUID
+
+
+class HousePlanPublic(HousePlanBase):
+    id: uuid.UUID
+    created_at: datetime | None = None
+    rooms: list[HousePlanRoomPublic] = []
+
+
+class HousePlansPublic(SQLModel):
+    data: list[HousePlanPublic]
+    count: int
+
+
+# --- Material & Normative Rules Entities ---
+
+
+class MaterialBase(SQLModel):
+    code: str = Field(unique=True, index=True, max_length=64, description="Mã vật tư")
+    name: str = Field(min_length=1, max_length=255, description="Tên vật tư")
+    category: MaterialCategory = Field(description="Phân loại vật tư")
+    unit: str = Field(max_length=32, description="Đơn vị tính (kg, m3, m2, viên, ...)")
+    description: str | None = Field(default=None, max_length=1000)
+
+
+class Material(MaterialBase, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    created_at: datetime | None = Field(
+        default_factory=get_datetime_utc,
+        sa_type=DateTime(timezone=True),  # type: ignore
+    )
+
+
+class MaterialPublic(MaterialBase):
+    id: uuid.UUID
+
+
+class MaterialPriceBase(SQLModel):
+    material_code: str = Field(
+        max_length=64, index=True, description="Mã vật tư tham chiếu"
+    )
+    price: float = Field(gt=0, description="Đơn giá vật tư (VNĐ)")
+    currency: str = Field(default="VND", max_length=10)
+    source: str = Field(max_length=255, description="Nguồn thu thập giá")
+    source_url: str | None = Field(default=None, max_length=500)
+
+
+class MaterialPrice(MaterialPriceBase, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    collected_at: datetime = Field(
+        default_factory=get_datetime_utc,
+        sa_type=DateTime(timezone=True),  # type: ignore
+    )
+
+
+class MaterialPricePublic(MaterialPriceBase):
+    id: uuid.UUID
+    collected_at: datetime
+    status: MaterialPriceStatus = MaterialPriceStatus.AVAILABLE
+
+
+class MaterialRuleBase(SQLModel):
+    construction_item: str = Field(
+        max_length=100,
+        index=True,
+        description="Cấu kiện xây dựng (vd: concrete_m3, wall_brick_m2)",
+    )
+    material_code: str = Field(
+        max_length=64, index=True, description="Mã vật tư áp dụng"
+    )
+    basis_quantity: float = Field(
+        gt=0, description="Đại lượng đo lường cơ sở (vd: 1.0)"
+    )
+    basis_unit: str = Field(
+        max_length=32, description="Đơn vị đại lượng cơ sở (vd: m3, m2)"
+    )
+    coefficient: float = Field(gt=0, description="Hệ số định mức vật tư")
+    coefficient_unit: str = Field(
+        max_length=32, description="Đơn vị tính của hệ số (vd: kg, viên)"
+    )
+    rule_version: str = Field(
+        default="v1.0", max_length=32, description="Phiên bản định mức"
+    )
+    is_active: bool = Field(default=True, description="Trạng thái kích hoạt")
+
+
+class MaterialRule(MaterialRuleBase, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+
+
+# --- Estimate & EstimateItem Entities (Reproducibility Snapshot) ---
+
+
+class EstimateItemBase(SQLModel):
+    category: MaterialCategory
+    material_code: str = Field(max_length=64)
+    material_name: str = Field(max_length=255)
+    quantity: float = Field(ge=0)
+    unit: str = Field(max_length=32)
+    unit_price: float | None = Field(default=None, ge=0)
+    total_price: float | None = Field(default=None, ge=0)
+    price_source: str | None = Field(default=None, max_length=255)
+    price_collected_at: datetime | None = Field(
+        default=None,
+        sa_type=DateTime(timezone=True),  # type: ignore
+    )
+    price_status: MaterialPriceStatus = Field(default=MaterialPriceStatus.UNAVAILABLE)
+
+
+class EstimateItem(EstimateItemBase, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    estimate_id: uuid.UUID = Field(
+        foreign_key="estimate.id", nullable=False, ondelete="CASCADE"
+    )
+    estimate: Estimate = Relationship(back_populates="items")
+
+
+class EstimateBase(SQLModel):
+    survey_id: uuid.UUID | None = Field(
+        default=None, description="ID khảo sát liên quan (nếu có)"
+    )
+    house_plan_id: uuid.UUID = Field(description="ID mẫu nhà được chọn")
+    rule_version_used: str = Field(
+        max_length=32, description="Phiên bản định mức được dùng"
+    )
+    total_area: float = Field(gt=0, description="Tổng diện tích xây dựng (m²)")
+    subtotal_cost: float = Field(
+        ge=0, description="Tổng chi phí vật tư tính được (VNĐ)"
+    )
+    total_cost: float = Field(ge=0, description="Tổng dự toán chi phí (VNĐ)")
+    currency: str = Field(default="VND", max_length=10)
+    has_missing_prices: bool = Field(
+        default=False, description="Đánh dấu nếu có vật tư chưa có giá hoặc giá hết hạn"
+    )
+    assumptions: str | None = Field(
+        default=None, max_length=2000, description="Các giả định & lưu ý tính toán"
+    )
+
+
+class Estimate(EstimateBase, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    created_at: datetime = Field(
+        default_factory=get_datetime_utc,
+        sa_type=DateTime(timezone=True),  # type: ignore
+    )
+    items: list[EstimateItem] = Relationship(
+        back_populates="estimate", cascade_delete=True
+    )
+
+
+class EstimateItemPublic(EstimateItemBase):
+    id: uuid.UUID
+
+
+class EstimatePublic(EstimateBase):
+    id: uuid.UUID
+    created_at: datetime
+    items: list[EstimateItemPublic] = []
+
+
+# --- API Input/Output DTO Schemas ---
+
+
+class LandAnalysisInput(SQLModel):
+    land_area: float = Field(gt=0, description="Diện tích đất (m²)")
+    land_length: float = Field(gt=0, description="Chiều dài đất (m)")
+    land_width: float = Field(gt=0, description="Chiều rộng đất (m)")
+    desired_floors: int = Field(ge=1, description="Số tầng mong muốn")
+    bedroom_count: int = Field(ge=0, description="Số phòng ngủ mong muốn")
+    bathroom_count: int = Field(ge=0, description="Số phòng tắm mong muốn")
+    estimated_budget: float = Field(
+        default=0.0, ge=0, description="Ngân sách dự kiến (VNĐ)"
+    )
+    desired_rooms: list[RoomType] = Field(default_factory=list)
+
+
+class LandAnalysisResult(SQLModel):
+    is_valid: bool
+    land_area: float
+    land_length: float
+    land_width: float
+    max_allowed_construction_density: float = Field(
+        description="Mật độ xây dựng tối đa theo quy định quy hoạch"
+    )
+    max_building_footprint_area: float = Field(
+        description="Diện tích xây dựng tầng 1 tối đa (m²)"
+    )
+    estimated_total_usable_area: float = Field(
+        description="Tổng diện tích sàn sử dụng dự kiến (m²)"
+    )
+    layout_constraints: list[str] = Field(
+        default_factory=list, description="Các ràng buộc lập quy hoạch/bố trí công năng"
+    )
+    warnings: list[str] = Field(
+        default_factory=list, description="Cảnh báo kỹ thuật/quy hoạch"
+    )
+    disclaimer: str = Field(
+        default="Đây là công cụ hỗ trợ lập phương án sơ bộ, không thay thế hồ sơ thiết kế hoặc chỉ định của kỹ sư kết cấu chuyên nghiệp."
+    )
+
+
+class HouseRecommendationRequest(SQLModel):
+    land_analysis: LandAnalysisInput
+    architectural_style: str | None = None
+
+
+class HouseRecommendation(SQLModel):
+    house_plan: HousePlanPublic
+    match_score: float = Field(ge=0.0, le=100.0, description="Điểm số phù hợp (0-100)")
+    reasons: list[str] = Field(description="Lý do đề xuất phù hợp")
+    warnings: list[str] = Field(
+        default_factory=list, description="Cảnh báo chênh lệch requirement"
+    )
+    estimated_construction_area: float
+    reference_cost_range_min: float
+    reference_cost_range_max: float
+
+
+class HouseRecommendationResponse(SQLModel):
+    recommendations: list[HouseRecommendation]
+    total_candidates_evaluated: int
+    recommendation_source: str = Field(
+        description="Nguồn đề xuất: 'ai_ranked' hoặc 'deterministic_fallback'"
+    )
+
+
+class MaterialQuantityItem(SQLModel):
+    category: MaterialCategory
+    material_code: str
+    material_name: str
+    quantity: float
+    unit: str
+    basis_quantity_applied: float
+    applied_rule_version: str
+
+
+class MaterialQuantityResult(SQLModel):
+    house_plan_id: uuid.UUID
+    total_construction_area: float
+    items: list[MaterialQuantityItem]
+
+
+class EstimateCalculateRequest(SQLModel):
+    survey_id: uuid.UUID | None = None
+    house_plan_id: uuid.UUID
+    land_area: float = Field(gt=0)
+    land_length: float = Field(gt=0)
+    land_width: float = Field(gt=0)
+    number_of_floors: int = Field(ge=1)

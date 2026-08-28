@@ -25,7 +25,8 @@ services:
       - --api.insecure=true
   db:
     ports:
-      - "5432:5432"
+      - "${POSTGRES_HOST_PORT:-5433}:5432"
+
 
   adminer:
     ports:

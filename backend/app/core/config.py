@@ -42,6 +42,14 @@ class Settings(BaseSettings):
     LAND_AREA_TOLERANCE_RATIO: float = 0.25
     LAND_AREA_TOLERANCE_ABSOLUTE: float = 5.0
 
+    # Week 3: AI Provider & Estimation Policy Configuration
+    AI_PROVIDER: Literal["mock", "openrouter", "gemini"] = "mock"
+    AI_API_KEY: str | None = None
+    AI_TIMEOUT_SECONDS: int = 10
+    MAX_PRICE_AGE_DAYS: int = 30
+    DEFAULT_CONSTRUCTION_DENSITY_MAX: float = 0.80
+    ESTIMATE_CONTINGENCY_RATIO: float = 0.05
+
     @field_validator("DATABASE_URL", mode="before")
     @classmethod
     def _use_psycopg_driver(cls, value: str | PostgresDsn) -> str:
