@@ -7,11 +7,13 @@ from app.core.security import get_password_hash, verify_password
 from app.models import (
     ConstructionSurvey,
     ConstructionSurveyCreate,
+    ConstructionSurveyUpdate,
     Item,
     ItemCreate,
     User,
     UserCreate,
     UserUpdate,
+    get_datetime_utc,
 )
 
 
@@ -111,3 +113,24 @@ def get_construction_surveys(
     surveys = session.exec(statement).all()
     return list(surveys), count
 
+
+def update_construction_survey(
+    *,
+    session: Session,
+    db_survey: ConstructionSurvey,
+    survey_in: ConstructionSurveyUpdate,
+) -> ConstructionSurvey:
+    update_data = survey_in.model_dump(exclude_unset=True)
+    db_survey.sqlmodel_update(update_data)
+    db_survey.updated_at = get_datetime_utc()
+    session.add(db_survey)
+    session.commit()
+    session.refresh(db_survey)
+    return db_survey
+
+
+def delete_construction_survey(
+    *, session: Session, db_survey: ConstructionSurvey
+) -> None:
+    session.delete(db_survey)
+    session.commit()

@@ -56,9 +56,8 @@ class User(UserBase, table=True):
         default_factory=get_datetime_utc,
         sa_type=DateTime(timezone=True),  # type: ignore
     )
-    items: list["Item"] = Relationship(back_populates="owner", cascade_delete=True)
-    surveys: list["ConstructionSurvey"] = Relationship(back_populates="owner")
-
+    items: list[Item] = Relationship(back_populates="owner", cascade_delete=True)
+    surveys: list[ConstructionSurvey] = Relationship(back_populates="owner")
 
 
 # Properties to return via API, id is always required
@@ -150,7 +149,7 @@ class ConstructionSurveyBase(SQLModel):
     )
 
     @model_validator(mode="after")
-    def validate_dimension_consistency(self) -> "ConstructionSurveyBase":
+    def validate_dimension_consistency(self) -> ConstructionSurveyBase:
         if (
             self.land_area is not None
             and self.land_length is not None
@@ -211,4 +210,3 @@ class ConstructionSurveyPublic(ConstructionSurveyBase):
 class ConstructionSurveysPublic(SQLModel):
     data: list[ConstructionSurveyPublic]
     count: int
-

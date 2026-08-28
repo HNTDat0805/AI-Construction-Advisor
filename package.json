@@ -1,5 +1,5 @@
 {
-  "name": "fastapi-full-stack-template",
+  "name": "ai-construction-advisor",
   "private": true,
   "workspaces": [
     "frontend",

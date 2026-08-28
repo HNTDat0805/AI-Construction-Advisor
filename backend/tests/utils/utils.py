@@ -1,9 +1,20 @@
 import random
 import string
+from typing import Any
 
-from fastapi.testclient import TestClient
+from starlette.testclient import TestClient
 
 from app.core.config import settings
+
+
+def jsonable_encoder(obj: Any) -> Any:
+    if hasattr(obj, "model_dump"):
+        return obj.model_dump(mode="json")
+    if isinstance(obj, list):
+        return [jsonable_encoder(item) for item in obj]
+    if isinstance(obj, dict):
+        return {key: jsonable_encoder(val) for key, val in obj.items()}
+    return obj
 
 
 def random_lower_string() -> str:

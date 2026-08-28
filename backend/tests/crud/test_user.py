@@ -1,11 +1,10 @@
-from fastapi.encoders import jsonable_encoder
 from pwdlib.hashers.bcrypt import BcryptHasher
 from sqlmodel import Session
 
 from app import crud
 from app.core.security import verify_password
 from app.models import User, UserCreate, UserUpdate
-from tests.utils.utils import random_email, random_lower_string
+from tests.utils.utils import jsonable_encoder, random_email, random_lower_string
 
 
 def test_create_user(db: Session) -> None:

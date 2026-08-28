@@ -62,4 +62,4 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 
 WORKDIR /app/backend/
 
-CMD ["fastapi", "run", "--workers", "4"]
+CMD ["hypercorn", "app.main:app", "--bind", "0.0.0.0:8000", "--workers", "4"]

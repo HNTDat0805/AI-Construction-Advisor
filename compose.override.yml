@@ -39,10 +39,11 @@ services:
       dockerfile: backend/Dockerfile
     # command: sleep infinity  # Infinite loop to keep container alive doing nothing
     command:
-      - fastapi
-      - dev
-      - --host
-      - "0.0.0.0"
+      - hypercorn
+      - app.main:app
+      - --bind
+      - "0.0.0.0:8000"
+      - --reload
     develop:
       watch:
         - path: ./backend
@@ -63,7 +64,7 @@ services:
     volumes:
       - ./backend/htmlcov:/app/backend/htmlcov
     environment:
-      FASTAPI_ENV: "development"
+      APP_ENV: "development"
       SMTP_HOST: "mailpit"
       SMTP_PORT: "1025"
       SMTP_TLS: "false"

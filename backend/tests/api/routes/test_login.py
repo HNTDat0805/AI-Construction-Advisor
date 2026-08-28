@@ -1,8 +1,8 @@
 from unittest.mock import patch
 
-from fastapi.testclient import TestClient
 from pwdlib.hashers.bcrypt import BcryptHasher
 from sqlmodel import Session
+from starlette.testclient import TestClient
 
 from app.core.config import settings
 from app.core.security import get_password_hash, verify_password
@@ -52,6 +52,7 @@ def test_recovery_password(
     with (
         patch("app.core.config.settings.SMTP_HOST", "smtp.example.com"),
         patch("app.core.config.settings.SMTP_USER", "admin@example.com"),
+        patch("app.core.config.settings.EMAILS_FROM_EMAIL", "info@example.com"),
     ):
         email = "test@example.com"
         r = client.post(

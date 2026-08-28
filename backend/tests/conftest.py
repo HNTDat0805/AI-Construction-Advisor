@@ -1,8 +1,8 @@
 from collections.abc import Generator
 
 import pytest
-from fastapi.testclient import TestClient
 from sqlmodel import Session, delete
+from starlette.testclient import TestClient
 
 from app.core.config import settings
 from app.core.db import engine, init_db
@@ -42,6 +42,3 @@ def normal_user_token_headers(client: TestClient, db: Session) -> dict[str, str]
     return authentication_token_from_email(
         client=client, email=settings.EMAIL_TEST_USER, db=db
     )
-
-
-

@@ -1,14 +1,18 @@
 import uuid
-from typing import Any
+from typing import Any, cast
 
-from fastapi import APIRouter, Depends, HTTPException
-from sqlmodel import col, delete, func, select
+from pydantic import ValidationError
+from sqlmodel import col, func, select
+from sqlmodel import delete as sql_delete
+from starlette.exceptions import HTTPException
+from starlette.requests import Request
+from starlette.responses import JSONResponse
 
 from app import crud
 from app.api.deps import (
-    CurrentUser,
-    SessionDep,
     get_current_active_superuser,
+    get_current_user,
+    get_db_session,
 )
 from app.core.config import settings
 from app.core.security import get_password_hash, verify_password
@@ -26,18 +30,13 @@ from app.models import (
 )
 from app.utils import generate_new_account_email, send_email
 
-router = APIRouter(prefix="/users", tags=["users"])
 
+async def read_users(request: Request) -> JSONResponse:
+    session = get_db_session()
+    get_current_active_superuser(request, session)
 
-@router.get(
-    "/",
-    dependencies=[Depends(get_current_active_superuser)],
-    response_model=UsersPublic,
-)
-def read_users(session: SessionDep, skip: int = 0, limit: int = 100) -> Any:
-    """
-    Retrieve users.
-    """
+    skip = int(request.query_params.get("skip", 0))
+    limit = int(request.query_params.get("limit", 100))
 
     count_statement = select(func.count()).select_from(User)
     count = session.exec(count_statement).one()
@@ -48,16 +47,22 @@ def read_users(session: SessionDep, skip: int = 0, limit: int = 100) -> Any:
     users = session.exec(statement).all()
 
     users_public = [UserPublic.model_validate(user) for user in users]
-    return UsersPublic(data=users_public, count=count)
+    res = UsersPublic(data=users_public, count=count)
+    return JSONResponse(res.model_dump(mode="json"))
 
 
-@router.post(
-    "/", dependencies=[Depends(get_current_active_superuser)], response_model=UserPublic
-)
-def create_user(*, session: SessionDep, user_in: UserCreate) -> Any:
-    """
-    Create new user.
-    """
+async def create_user(request: Request) -> JSONResponse:
+    session = get_db_session()
+    get_current_active_superuser(request, session)
+
+    try:
+        body = await request.json()
+        user_in = UserCreate.model_validate(body)
+    except ValidationError as e:
+        raise HTTPException(status_code=422, detail=cast(Any, e.errors()))
+    except Exception:
+        raise HTTPException(status_code=422, detail="Invalid JSON body")
+
     user = crud.get_user_by_email(session=session, email=user_in.email)
     if user:
         raise HTTPException(
@@ -75,16 +80,21 @@ def create_user(*, session: SessionDep, user_in: UserCreate) -> Any:
             subject=email_data.subject,
             html_content=email_data.html_content,
         )
-    return user
+    user_public = UserPublic.model_validate(user)
+    return JSONResponse(user_public.model_dump(mode="json"))
 
 
-@router.patch("/me", response_model=UserPublic)
-def update_user_me(
-    *, session: SessionDep, user_in: UserUpdateMe, current_user: CurrentUser
-) -> Any:
-    """
-    Update own user.
-    """
+async def update_user_me(request: Request) -> JSONResponse:
+    session = get_db_session()
+    current_user = get_current_user(request, session)
+
+    try:
+        body = await request.json()
+        user_in = UserUpdateMe.model_validate(body)
+    except ValidationError as e:
+        raise HTTPException(status_code=422, detail=cast(Any, e.errors()))
+    except Exception:
+        raise HTTPException(status_code=422, detail="Invalid JSON body")
 
     if user_in.email:
         existing_user = crud.get_user_by_email(session=session, email=user_in.email)
@@ -92,21 +102,29 @@ def update_user_me(
             raise HTTPException(
                 status_code=409, detail="User with this email already exists"
             )
+
     user_data = user_in.model_dump(exclude_unset=True)
     current_user.sqlmodel_update(user_data)
     session.add(current_user)
     session.commit()
     session.refresh(current_user)
-    return current_user
+
+    user_public = UserPublic.model_validate(current_user)
+    return JSONResponse(user_public.model_dump(mode="json"))
 
 
-@router.patch("/me/password", response_model=Message)
-def update_password_me(
-    *, session: SessionDep, body: UpdatePassword, current_user: CurrentUser
-) -> Any:
-    """
-    Update own password.
-    """
+async def update_password_me(request: Request) -> JSONResponse:
+    session = get_db_session()
+    current_user = get_current_user(request, session)
+
+    try:
+        body_data = await request.json()
+        body = UpdatePassword.model_validate(body_data)
+    except ValidationError as e:
+        raise HTTPException(status_code=422, detail=cast(Any, e.errors()))
+    except Exception:
+        raise HTTPException(status_code=422, detail="Invalid JSON body")
+
     verified, _ = verify_password(body.current_password, current_user.hashed_password)
     if not verified:
         raise HTTPException(status_code=400, detail="Incorrect password")
@@ -114,61 +132,80 @@ def update_password_me(
         raise HTTPException(
             status_code=400, detail="New password cannot be the same as the current one"
         )
+
     hashed_password = get_password_hash(body.new_password)
     current_user.hashed_password = hashed_password
     session.add(current_user)
     session.commit()
-    return Message(message="Password updated successfully")
+
+    msg = Message(message="Password updated successfully")
+    return JSONResponse(msg.model_dump(mode="json"))
 
 
-@router.get("/me", response_model=UserPublic)
-def read_user_me(current_user: CurrentUser) -> Any:
-    """
-    Get current user.
-    """
-    return current_user
+async def read_user_me(request: Request) -> JSONResponse:
+    session = get_db_session()
+    current_user = get_current_user(request, session)
+
+    user_public = UserPublic.model_validate(current_user)
+    return JSONResponse(user_public.model_dump(mode="json"))
 
 
-@router.delete("/me", response_model=Message)
-def delete_user_me(session: SessionDep, current_user: CurrentUser) -> Any:
-    """
-    Delete own user.
-    """
+async def delete_user_me(request: Request) -> JSONResponse:
+    session = get_db_session()
+    current_user = get_current_user(request, session)
+
     if current_user.is_superuser:
         raise HTTPException(
             status_code=403, detail="Super users are not allowed to delete themselves"
         )
+
     session.delete(current_user)
     session.commit()
-    return Message(message="User deleted successfully")
+
+    msg = Message(message="User deleted successfully")
+    return JSONResponse(msg.model_dump(mode="json"))
 
 
-@router.post("/signup", response_model=UserPublic)
-def register_user(session: SessionDep, user_in: UserRegister) -> Any:
-    """
-    Create new user without the need to be logged in.
-    """
+async def register_user(request: Request) -> JSONResponse:
+    session = get_db_session()
+
+    try:
+        body = await request.json()
+        user_in = UserRegister.model_validate(body)
+    except ValidationError as e:
+        raise HTTPException(status_code=422, detail=cast(Any, e.errors()))
+    except Exception:
+        raise HTTPException(status_code=422, detail="Invalid JSON body")
+
     user = crud.get_user_by_email(session=session, email=user_in.email)
     if user:
         raise HTTPException(
             status_code=400,
             detail="The user with this email already exists in the system",
         )
+
     user_create = UserCreate.model_validate(user_in)
     user = crud.create_user(session=session, user_create=user_create)
-    return user
+
+    user_public = UserPublic.model_validate(user)
+    return JSONResponse(user_public.model_dump(mode="json"))
 
 
-@router.get("/{user_id}", response_model=UserPublic)
-def read_user_by_id(
-    user_id: uuid.UUID, session: SessionDep, current_user: CurrentUser
-) -> Any:
-    """
-    Get a specific user by id.
-    """
+async def read_user_by_id(request: Request) -> JSONResponse:
+    user_id_str = request.path_params.get("user_id", "")
+    try:
+        user_id = uuid.UUID(user_id_str)
+    except ValueError:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    session = get_db_session()
+    current_user = get_current_user(request, session)
+
     user = session.get(User, user_id)
-    if user == current_user:
-        return user
+    if user and user.id == current_user.id:
+        user_public = UserPublic.model_validate(user)
+        return JSONResponse(user_public.model_dump(mode="json"))
+
     if not current_user.is_superuser:
         raise HTTPException(
             status_code=403,
@@ -176,23 +213,31 @@ def read_user_by_id(
         )
     if user is None:
         raise HTTPException(status_code=404, detail="User not found")
-    return user
+
+    user_public = UserPublic.model_validate(user)
+    return JSONResponse(user_public.model_dump(mode="json"))
 
 
-@router.patch(
-    "/{user_id}",
-    dependencies=[Depends(get_current_active_superuser)],
-    response_model=UserPublic,
-)
-def update_user(
-    *,
-    session: SessionDep,
-    user_id: uuid.UUID,
-    user_in: UserUpdate,
-) -> Any:
-    """
-    Update a user.
-    """
+async def update_user(request: Request) -> JSONResponse:
+    user_id_str = request.path_params.get("user_id", "")
+    try:
+        user_id = uuid.UUID(user_id_str)
+    except ValueError:
+        raise HTTPException(
+            status_code=404,
+            detail="The user with this id does not exist in the system",
+        )
+
+    session = get_db_session()
+    get_current_active_superuser(request, session)
+
+    try:
+        body = await request.json()
+        user_in = UserUpdate.model_validate(body)
+    except ValidationError as e:
+        raise HTTPException(status_code=422, detail=cast(Any, e.errors()))
+    except Exception:
+        raise HTTPException(status_code=422, detail="Invalid JSON body")
 
     db_user = session.get(User, user_id)
     if not db_user:
@@ -208,25 +253,32 @@ def update_user(
             )
 
     db_user = crud.update_user(session=session, db_user=db_user, user_in=user_in)
-    return db_user
+    user_public = UserPublic.model_validate(db_user)
+    return JSONResponse(user_public.model_dump(mode="json"))
 
 
-@router.delete("/{user_id}", dependencies=[Depends(get_current_active_superuser)])
-def delete_user(
-    session: SessionDep, current_user: CurrentUser, user_id: uuid.UUID
-) -> Message:
-    """
-    Delete a user.
-    """
+async def delete_user(request: Request) -> JSONResponse:
+    user_id_str = request.path_params.get("user_id", "")
+    try:
+        user_id = uuid.UUID(user_id_str)
+    except ValueError:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    session = get_db_session()
+    current_user = get_current_active_superuser(request, session)
+
     user = session.get(User, user_id)
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
-    if user == current_user:
+    if user.id == current_user.id:
         raise HTTPException(
             status_code=403, detail="Super users are not allowed to delete themselves"
         )
-    statement = delete(Item).where(col(Item.owner_id) == user_id)
+
+    statement = sql_delete(Item).where(col(Item.owner_id) == user_id)
     session.exec(statement)
     session.delete(user)
     session.commit()
-    return Message(message="User deleted successfully")
+
+    msg = Message(message="User deleted successfully")
+    return JSONResponse(msg.model_dump(mode="json"))

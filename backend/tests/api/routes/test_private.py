@@ -1,5 +1,7 @@
-from fastapi.testclient import TestClient
+import uuid
+
 from sqlmodel import Session, select
+from starlette.testclient import TestClient
 
 from app.core.config import settings
 from app.models import User
@@ -19,7 +21,7 @@ def test_create_user(client: TestClient, db: Session) -> None:
 
     data = r.json()
 
-    user = db.exec(select(User).where(User.id == data["id"])).first()
+    user = db.exec(select(User).where(User.id == uuid.UUID(data["id"]))).first()
 
     assert user
     assert user.email == "pollo@listo.com"

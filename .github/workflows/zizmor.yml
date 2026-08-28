@@ -26,5 +26,5 @@ jobs:
       - name: Run zizmor
         uses: zizmorcore/zizmor-action@6fc4b006235f201fdab3722e17240ab420d580e5 # v0.6.1
         with:
-          advanced-security: ${{ github.repository_owner == 'fastapi' }}
-          annotations: ${{ github.repository_owner != 'fastapi' }}
+          advanced-security: false
+          annotations: true

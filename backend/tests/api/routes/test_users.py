@@ -1,8 +1,8 @@
 import uuid
 from unittest.mock import patch
 
-from fastapi.testclient import TestClient
 from sqlmodel import Session, select
+from starlette.testclient import TestClient
 
 from app import crud
 from app.core.config import settings

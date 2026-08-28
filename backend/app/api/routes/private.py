@@ -1,16 +1,13 @@
-from typing import Any
+from typing import Any, cast
 
-from fastapi import APIRouter
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
+from starlette.exceptions import HTTPException
+from starlette.requests import Request
+from starlette.responses import JSONResponse
 
-from app.api.deps import SessionDep
+from app.api.deps import get_db_session
 from app.core.security import get_password_hash
-from app.models import (
-    User,
-    UserPublic,
-)
-
-router = APIRouter(tags=["private"], prefix="/private")
+from app.models import User, UserPublic
 
 
 class PrivateUserCreate(BaseModel):
@@ -20,12 +17,18 @@ class PrivateUserCreate(BaseModel):
     is_verified: bool = False
 
 
-@router.post("/users/", response_model=UserPublic)
-def create_user(user_in: PrivateUserCreate, session: SessionDep) -> Any:
-    """
-    Create a new user.
-    """
+async def create_user(request: Request) -> JSONResponse:
+    try:
+        body = await request.json()
+    except Exception:
+        raise HTTPException(status_code=422, detail="Invalid JSON body")
 
+    try:
+        user_in = PrivateUserCreate.model_validate(body)
+    except ValidationError as e:
+        raise HTTPException(status_code=422, detail=cast(Any, e.errors()))
+
+    session = get_db_session()
     user = User(
         email=user_in.email,
         full_name=user_in.full_name,
@@ -34,5 +37,7 @@ def create_user(user_in: PrivateUserCreate, session: SessionDep) -> Any:
 
     session.add(user)
     session.commit()
+    session.refresh(user)
 
-    return user
+    user_public = UserPublic.model_validate(user)
+    return JSONResponse(user_public.model_dump(mode="json"))
