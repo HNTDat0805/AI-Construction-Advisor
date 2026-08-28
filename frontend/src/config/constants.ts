@@ -1,18 +1,29 @@
 export const SITE_CONFIG = {
-  name: "Xây Nhà Thông Minh",
-  tagline: "Nền tảng tư vấn và hỗ trợ xây nhà",
+  name: "Xây Nhà",
+  tagline: "Tư vấn xây dựng uy tín",
   description: "Phân tích khu đất, gợi ý mẫu nhà, tính khối lượng vật tư, dự toán chi phí và tư vấn phong thủy đầy đủ theo nhu cầu của bạn.",
   contactPhone: "0908 123 456",
-  contactEmail: "lienhe@aiconstruction.vn",
-  address: "Tòa nhà Innovation, Khu Công nghệ cao, TP. Thủ Đức, TP. Hồ Chí Minh",
+  contactEmail: "lienhe@xaynha.vn",
+  address: "Tòa nhà Innovation, TP. Hồ Chí Minh",
 };
 
 export const NAV_LINKS = [
   { name: "Trang chủ", href: "/" },
-  { name: "Khảo sát xây nhà", href: "/#survey-wizard" },
-  { name: "Dự án mẫu", href: "/#projects" },
-  { name: "Khách hàng nói gì", href: "/#testimonials" },
-  { name: "Cẩm nang", href: "/#blog" },
+  { name: "Khảo sát", href: "/khao-sat" },
+  { name: "Mẫu nhà", href: "/mau-nha" },
+  { name: "Dự toán", href: "/du-toan" },
+  { name: "Cẩm nang", href: "/cam-nang" },
+];
+
+export const FOOTER_QUICK_LINKS = [
+  { name: "Khảo sát xây nhà", href: "/khao-sat" },
+  { name: "Danh sách mẫu nhà", href: "/mau-nha" },
+  { name: "Dự toán chi phí", href: "/du-toan" },
+  { name: "Danh mục vật tư", href: "/vat-tu" },
+  { name: "Cẩm nang xây dựng", href: "/cam-nang" },
+  { name: "Xem phong thủy", href: "/phong-thuy" },
+  { name: "Kế hoạch thi công", href: "/ke-hoach-thi-cong" },
+  { name: "Liên hệ tư vấn", href: "/lien-he" },
 ];
 
 export const ARCHITECTURAL_STYLES = [

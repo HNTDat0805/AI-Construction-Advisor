@@ -20,9 +20,9 @@ import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend, BarChart, Ba
 
 interface ProposalDashboardProps {
   proposal: FinalProposalResponse;
-  onOpenPlanDetail: (plan: HousePlanResponse) => void;
-  onSelectPlan: (plan: HousePlanResponse) => void;
-  onResetSurvey: () => void;
+  onOpenPlanDetail?: (plan: HousePlanResponse) => void;
+  onSelectPlan?: (plan: HousePlanResponse) => void;
+  onResetSurvey?: () => void;
 }
 
 export const ProposalDashboard: React.FC<ProposalDashboardProps> = ({
@@ -191,7 +191,7 @@ export const ProposalDashboard: React.FC<ProposalDashboardProps> = ({
                 </div>
 
                 <button
-                  onClick={() => onOpenPlanDetail(selected_house_plan)}
+                  onClick={() => onOpenPlanDetail?.(selected_house_plan)}
                   className="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer shrink-0 shadow-sm"
                 >
                   Xem hồ sơ chi tiết mẫu nhà
@@ -268,14 +268,14 @@ export const ProposalDashboard: React.FC<ProposalDashboardProps> = ({
                       {/* Card Actions */}
                       <div className="p-5 pt-0 grid grid-cols-2 gap-2">
                         <button
-                          onClick={() => onOpenPlanDetail(plan)}
+                          onClick={() => onOpenPlanDetail?.(plan)}
                           className="w-full py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors flex items-center justify-center space-x-1 cursor-pointer border border-slate-300"
                         >
                           <Eye className="w-3.5 h-3.5" />
                           <span>Chi tiết</span>
                         </button>
                         <button
-                          onClick={() => onSelectPlan(plan)}
+                          onClick={() => onSelectPlan?.(plan)}
                           className={`w-full py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center space-x-1 cursor-pointer ${
                             isSelected
                               ? "bg-emerald-600 text-white font-extrabold shadow-xs"
@@ -466,7 +466,7 @@ export const ProposalDashboard: React.FC<ProposalDashboardProps> = ({
                   Hướng Tốt (Cát Hướng)
                 </h4>
                 <div className="space-y-2">
-                  {feng_shui.huong_tot.map((h, i) => (
+                  {(feng_shui.huong_tot || []).map((h, i) => (
                     <div key={i} className="flex items-center text-xs font-bold text-emerald-700 space-x-2">
                       <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                       <span>{h}</span>
@@ -481,7 +481,7 @@ export const ProposalDashboard: React.FC<ProposalDashboardProps> = ({
                   Hướng Cần Tránh (Hung Hướng)
                 </h4>
                 <div className="space-y-2">
-                  {feng_shui.huong_xau.map((h, i) => (
+                  {(feng_shui.huong_xau || []).map((h, i) => (
                     <div key={i} className="flex items-center text-xs font-bold text-rose-700 space-x-2">
                       <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
                       <span>{h}</span>

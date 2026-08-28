@@ -53,12 +53,24 @@ async def validation_exception_handler(
     return JSONResponse({"detail": _clean_detail(exc.errors())}, status_code=422)
 
 
+class SPAStaticFiles(StaticFiles):
+    async def get_response(self, path: str, scope: Any) -> Any:
+        try:
+            response = await super().get_response(path, scope)
+            if response.status_code == 404:
+                return await super().get_response("index.html", scope)
+            return response
+        except HTTPException as ex:
+            if ex.status_code == 404:
+                return await super().get_response("index.html", scope)
+            raise ex
+
 routes: list[Any] = [
     Mount(settings.API_V1_STR, routes=api_routes),
 ]
 
 if FRONTEND_DIR.exists():
-    routes.append(Mount("/", app=StaticFiles(directory=FRONTEND_DIR, html=True)))
+    routes.append(Mount("/", app=SPAStaticFiles(directory=FRONTEND_DIR, html=True)))
 
 middleware = [
     Middleware(

@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import {
-  Sparkles,
+  Building2,
   ArrowRight,
   ArrowLeft,
   CheckCircle2,
@@ -8,6 +8,7 @@ import {
   DollarSign,
   Flame,
   Maximize2,
+  FileText,
 } from "lucide-react";
 import { ARCHITECTURAL_STYLES } from "@/config/constants";
 import { FinalProposalRequest } from "@/services/api/proposals";
@@ -85,7 +86,7 @@ export const SurveyWizard: React.FC<SurveyWizardProps> = ({
         {/* Wizard Container Header */}
         <div className="text-center mb-10">
           <div className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-xs font-semibold mb-3">
-            <Sparkles className="w-3.5 h-3.5 fill-blue-600 text-blue-600" />
+            <Building2 className="w-3.5 h-3.5 text-blue-600" />
             <span>Khảo Sát Tư Vấn Xây Nhà</span>
           </div>
           <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
@@ -627,8 +628,8 @@ export const SurveyWizard: React.FC<SurveyWizardProps> = ({
                 onClick={handleFinalSubmit}
                 className="inline-flex items-center px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold shadow-lg shadow-blue-500/25 transition-all cursor-pointer"
               >
-                <Sparkles className="w-4 h-4 mr-2 fill-white/20" />
-                <span>Nhận đề xuất phương án ngay</span>
+                <FileText className="w-4 h-4 mr-2" />
+                <span>Xem kết quả phân tích & đề xuất</span>
               </button>
             )}
           </div>

@@ -1,5 +1,5 @@
 import React, { useRef, useState, useEffect } from "react";
-import { Sparkles, X, Send, Bot, Loader2 } from "lucide-react";
+import { MessageSquare, X, Send, User, Loader2, Building2 } from "lucide-react";
 import { ChatService } from "@/services/api/chat";
 
 interface Message {
@@ -22,7 +22,7 @@ export const FloatingAIAssistant: React.FC = () => {
     {
       id: "m1",
       sender: "ai",
-      text: "Xin chào! Tôi có thể giúp bạn tìm hiểu về mẫu nhà, công năng, vật tư và chi phí xây dựng.",
+      text: "Xin chào! Tôi là trợ lý tư vấn xây dựng. Tôi có thể giải đáp các thắc mắc về mẫu nhà, bóc tách vật tư, mật độ xây dựng và chi phí.",
     },
   ]);
 
@@ -61,88 +61,74 @@ export const FloatingAIAssistant: React.FC = () => {
       });
     } catch {
       appendMessage({
-        id: `err-${Date.now()}`,
+        id: `a-err-${Date.now()}`,
         sender: "ai",
-        text: "Không thể kết nối với hệ thống tư vấn lúc này. Vui lòng thử lại sau.",
+        text: "Hệ thống tư vấn hiện chưa phản hồi. Vui lòng gửi lại câu hỏi sau ít phút.",
       });
     } finally {
       setIsLoading(false);
     }
   };
 
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Enter" && !e.shiftKey) {
-      e.preventDefault();
-      handleSend();
-    }
-  };
-
   return (
-    <div className="fixed bottom-6 right-6 z-50">
+    <div className="fixed bottom-5 right-5 z-40">
       {/* Floating Toggle Button */}
       {!isOpen && (
         <button
           onClick={() => setIsOpen(true)}
-          className="relative inline-flex items-center space-x-2 px-4 py-3 rounded-full bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-xl shadow-blue-500/30 hover:scale-105 transition-all cursor-pointer"
-          aria-label="Mở trợ lý tư vấn xây dựng"
+          className="inline-flex items-center space-x-2 px-3.5 py-2.5 rounded-full bg-slate-900 hover:bg-slate-800 text-white font-semibold shadow-md transition-all duration-200 cursor-pointer group"
+          aria-label="Mở Trợ lý tư vấn"
         >
-          <Sparkles className="w-4 h-4 fill-white/20" />
-          <span>Tư vấn ngay</span>
+          <MessageSquare className="w-4 h-4 text-blue-400" />
+          <span className="text-xs">Trợ lý tư vấn</span>
         </button>
       )}
 
-      {/* Floating Chat Panel */}
+      {/* Chat Window */}
       {isOpen && (
-        <div className="w-[360px] sm:w-[400px] h-[520px] bg-white border border-slate-200 rounded-3xl shadow-2xl flex flex-col overflow-hidden animate-in slide-in-from-bottom-5 duration-300">
-          {/* Panel Header */}
-          <div className="p-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-            <div className="flex items-center space-x-2.5">
-              <div className="w-8 h-8 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center">
-                <Bot className="w-4 h-4" />
+        <div className="w-[360px] sm:w-[400px] h-[520px] bg-white rounded-2xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-200">
+          {/* Header */}
+          <div className="bg-slate-900 text-white p-4 flex items-center justify-between">
+            <div className="flex items-center space-x-3">
+              <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center text-white">
+                <Building2 className="w-4 h-4" />
               </div>
               <div>
-                <h4 className="text-xs font-bold text-slate-900">Trợ lý Xây nhà</h4>
-                <span className="text-[10px] text-emerald-600 font-semibold block">
-                  ● Trực tuyến
-                </span>
+                <h3 className="text-sm font-bold">Trợ Lý Tư Vấn Xây Dựng</h3>
+                <p className="text-[10px] text-blue-300">Giải đáp trực tuyến 24/7</p>
               </div>
             </div>
-
             <button
               onClick={() => setIsOpen(false)}
-              className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg bg-white border border-slate-200"
-              aria-label="Đóng cửa sổ tư vấn"
+              className="p-1 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition-colors"
             >
-              <X className="w-4 h-4" />
+              <X className="w-5 h-5" />
             </button>
           </div>
 
-          {/* Quick Action Chips */}
-          <div className="p-2.5 bg-slate-50/50 border-b border-slate-200 flex items-center space-x-1.5 overflow-x-auto text-[10px] font-semibold text-slate-600">
-            {QUICK_ACTIONS.map((action) => (
-              <button
-                key={action}
-                onClick={() => handleSend(action)}
-                disabled={isLoading}
-                className="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 shrink-0 border border-blue-200 disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
-              >
-                {action.length > 20 ? action.slice(0, 20) + "…" : action}
-              </button>
-            ))}
-          </div>
-
-          {/* Messages Scroll Area */}
-          <div className="flex-1 p-4 overflow-y-auto space-y-3 text-xs">
+          {/* Messages */}
+          <div className="flex-1 p-4 overflow-y-auto space-y-3 bg-slate-50 text-xs">
             {messages.map((m) => (
               <div
                 key={m.id}
-                className={`flex ${m.sender === "user" ? "justify-end" : "justify-start"}`}
+                className={`flex items-start space-x-2 ${
+                  m.sender === "user" ? "flex-row-reverse space-x-reverse" : ""
+                }`}
               >
+                {m.sender === "ai" ? (
+                  <div className="w-6 h-6 rounded-full bg-blue-600 text-white flex items-center justify-center shrink-0 mt-0.5">
+                    <Building2 className="w-3.5 h-3.5" />
+                  </div>
+                ) : (
+                  <div className="w-6 h-6 rounded-full bg-slate-300 text-slate-700 flex items-center justify-center shrink-0 mt-0.5">
+                    <User className="w-3.5 h-3.5" />
+                  </div>
+                )}
                 <div
-                  className={`max-w-[80%] p-3 rounded-2xl whitespace-pre-wrap leading-relaxed ${
+                  className={`p-3 rounded-2xl max-w-[80%] leading-relaxed ${
                     m.sender === "user"
-                      ? "bg-blue-600 text-white font-semibold rounded-br-sm"
-                      : "bg-slate-100 text-slate-800 border border-slate-200 rounded-bl-sm"
+                      ? "bg-blue-600 text-white rounded-tr-none font-medium"
+                      : "bg-white text-slate-800 border border-slate-200 shadow-2xs rounded-tl-none"
                   }`}
                 >
                   {m.text}
@@ -150,35 +136,42 @@ export const FloatingAIAssistant: React.FC = () => {
               </div>
             ))}
 
-            {/* Loading indicator */}
             {isLoading && (
-              <div className="flex justify-start">
-                <div className="bg-slate-100 border border-slate-200 rounded-2xl rounded-bl-sm px-4 py-3 flex items-center space-x-2">
-                  <Loader2 className="w-3.5 h-3.5 text-blue-600 animate-spin" />
-                  <span className="text-slate-500 text-[11px]">Đang tìm thông tin phù hợp...</span>
-                </div>
+              <div className="flex items-center space-x-2 text-slate-500">
+                <Loader2 className="w-4 h-4 animate-spin text-blue-600" />
+                <span className="text-[11px]">Đang soạn câu trả lời...</span>
               </div>
             )}
-
             <div ref={messagesEndRef} />
           </div>
 
-          {/* Input Box */}
-          <div className="p-3 bg-slate-50 border-t border-slate-200 flex items-center space-x-2">
+          {/* Quick Actions */}
+          <div className="px-3 py-2 bg-white border-t border-slate-100 flex gap-1.5 overflow-x-auto text-[11px] no-scrollbar">
+            {QUICK_ACTIONS.map((action, i) => (
+              <button
+                key={i}
+                onClick={() => handleSend(action)}
+                className="whitespace-nowrap px-2.5 py-1 rounded-full bg-slate-100 hover:bg-blue-50 hover:text-blue-600 text-slate-600 font-medium border border-slate-200 transition-colors shrink-0"
+              >
+                {action}
+              </button>
+            ))}
+          </div>
+
+          {/* Input Bar */}
+          <div className="p-3 bg-white border-t border-slate-200 flex items-center space-x-2">
             <input
               type="text"
+              placeholder="Nhập câu hỏi xây dựng..."
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              onKeyDown={handleKeyDown}
-              disabled={isLoading}
-              placeholder="Bạn muốn hỏi gì về ngôi nhà của mình?"
-              className="flex-1 bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800 placeholder-slate-400 outline-none focus:border-blue-500 shadow-xs disabled:opacity-60"
+              onKeyDown={(e) => e.key === "Enter" && handleSend()}
+              className="flex-1 px-3 py-2 text-xs border border-slate-200 rounded-xl focus:outline-hidden focus:border-blue-600 bg-slate-50"
             />
             <button
               onClick={() => handleSend()}
               disabled={isLoading || !input.trim()}
-              className="p-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold shadow-xs disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-              aria-label="Gửi tin nhắn"
+              className="p-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white rounded-xl shadow-xs transition-colors"
             >
               <Send className="w-4 h-4" />
             </button>

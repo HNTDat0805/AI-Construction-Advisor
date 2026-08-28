@@ -101,27 +101,35 @@ export interface CostEstimateResponse {
 }
 
 export interface FengShuiResponse {
-  cung_menh: string;
-  nien_menh: string;
-  nhom_menh: string;
-  huong_tot: string[];
-  huong_xau: string[];
+  destiny_gua?: string;
+  cung_menh?: string;
+  nien_menh?: string;
+  house_group?: string;
+  nhom_menh?: string;
+  direction_match?: boolean;
+  favorable_directions?: string[];
+  huong_tot?: string[];
+  unfavorable_directions?: string[];
+  huong_xau?: string[];
+  recommendations?: string[];
   proposed_direction_eval?: {
     direction: string;
     rating: string;
     description: string;
   } | null;
   starter_year_recommendation?: string | null;
-  disclaimer: string;
+  disclaimer?: string;
 }
 
 export interface SchedulePhaseItem {
   phase_number: number;
   phase_name: string;
   duration_days: number;
+  estimated_days?: number;
   start_day_offset: number;
   end_day_offset: number;
   description: string;
+  key_tasks?: string[];
 }
 
 export interface ConstructionScheduleResponse {
