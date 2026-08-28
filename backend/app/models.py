@@ -604,3 +604,146 @@ class EstimateCalculateRequest(SQLModel):
     land_length: float = Field(gt=0)
     land_width: float = Field(gt=0)
     number_of_floors: int = Field(ge=1)
+
+
+# ==============================================================================
+# PHASE 4: FENG SHUI, CONSTRUCTION SCHEDULE & MASTER PROPOSAL MODELS
+# ==============================================================================
+
+
+class FengShuiGroup(StrEnum):
+    DONG_TU_MENH = "dong_tu_menh"
+    TAY_TU_MENH = "tay_tu_menh"
+
+
+class FengShuiRating(StrEnum):
+    SINH_KHI = "sinh_khi"
+    THIEN_Y = "thien_y"
+    DIEN_NIEN = "dien_nien"
+    PHUC_VI = "phuc_vi"
+    TUYET_MENH = "tuyet_menh"
+    NGU_QUY = "ngu_quy"
+    LUC_SAT = "luc_sat"
+    HOA_HAI = "hoa_hai"
+
+
+class FengShuiRuleBase(SQLModel):
+    cung_menh: str = Field(
+        index=True,
+        max_length=50,
+        description="Cung mệnh: Càn, Khảm, Cấn, Chấn, Tốn, Ly, Khôn, Đoài",
+    )
+    group: FengShuiGroup = Field(description="Nhóm mệnh: Đông Tứ Mệnh hoặc Tây Tứ Mệnh")
+    direction: str = Field(
+        index=True,
+        max_length=20,
+        description="Hướng: Bắc, Nam, Đông, Tây, Đông Nam, Đông Bắc, Tây Nam, Tây Bắc",
+    )
+    rating: FengShuiRating = Field(
+        description="Đánh giá phong thủy: Sinh Khí, Thiên Y, ..."
+    )
+    description: str = Field(max_length=255, description="Ý nghĩa cát/hung của hướng")
+    active: bool = Field(default=True, description="Trạng thái quy tắc")
+
+
+class FengShuiRule(FengShuiRuleBase, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+
+
+class FengShuiRequest(SQLModel):
+    birth_year: int = Field(
+        ge=1900, le=2100, description="Năm sinh gia chủ (Dương lịch)"
+    )
+    gender: str = Field(description="Giới tính gia chủ: 'male' hoặc 'female'")
+    proposed_direction: str | None = Field(
+        default=None, description="Hướng nhà dự kiến (Tùy chọn)"
+    )
+
+
+class FengShuiDirectionItem(SQLModel):
+    direction: str
+    rating: FengShuiRating
+    description: str
+    is_favorable: bool
+
+
+class FengShuiResult(SQLModel):
+    birth_year: int
+    gender: str
+    cung_menh: str
+    group: FengShuiGroup
+    favorable_directions: list[FengShuiDirectionItem]
+    avoided_directions: list[FengShuiDirectionItem]
+    proposed_direction_evaluation: FengShuiDirectionItem | None = None
+    disclaimer: str
+
+
+class ConstructionScheduleNormBase(SQLModel):
+    phase_code: str = Field(
+        unique=True, index=True, max_length=50, description="Mã giai đoạn"
+    )
+    phase_name: str = Field(max_length=255, description="Tên giai đoạn thi công")
+    base_days: float = Field(ge=0, description="Số ngày thi công cơ sở")
+    days_per_100m2: float = Field(
+        ge=0, description="Số ngày tăng thêm cho mỗi 100m² xây dựng"
+    )
+    floor_multiplier: float = Field(
+        default=1.0, ge=0.5, description="Hệ số nhân theo số tầng"
+    )
+    sequence_order: int = Field(index=True, ge=1, description="Thứ tự thực hiện")
+    active: bool = Field(default=True, description="Trạng thái kích hoạt")
+
+
+class ConstructionScheduleNorm(ConstructionScheduleNormBase, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+
+
+class ConstructionPhaseItem(SQLModel):
+    phase_code: str
+    phase_name: str
+    duration_days: int
+    sequence_order: int
+    start_day_offset: int
+    end_day_offset: int
+    dependencies: list[str] = Field(default_factory=list)
+
+
+class ConstructionScheduleRequest(SQLModel):
+    total_construction_area: float = Field(
+        gt=0, description="Tổng diện tích xây dựng (m²)"
+    )
+    number_of_floors: int = Field(ge=1, description="Số tầng")
+
+
+class ConstructionScheduleResult(SQLModel):
+    total_construction_area: float
+    number_of_floors: int
+    total_calendar_days: int
+    phases: list[ConstructionPhaseItem]
+    assumptions: str
+
+
+class FinalProposalRequest(SQLModel):
+    survey_id: uuid.UUID | None = None
+    house_plan_id: uuid.UUID | None = None
+    land_width: float = Field(gt=0)
+    land_length: float = Field(gt=0)
+    number_of_floors: int = Field(ge=1)
+    bedroom_count: int = Field(default=3, ge=0)
+    bathroom_count: int = Field(default=2, ge=0)
+    architectural_style: str | None = None
+    owner_birth_year: int = Field(ge=1900, le=2100)
+    owner_gender: str = Field(default="male")
+    proposed_direction: str | None = None
+
+
+class FinalProposalResponse(SQLModel):
+    land_analysis: LandAnalysisResult
+    selected_house_plan: HousePlanPublic | None = None
+    recommendations: list[HouseRecommendation] = Field(default_factory=list)
+    recommendation_source: str | None = None
+    material_quantity: MaterialQuantityResult
+    cost_estimate: EstimatePublic
+    feng_shui: FengShuiResult
+    schedule: ConstructionScheduleResult
+    generated_at: datetime = Field(default_factory=get_datetime_utc)

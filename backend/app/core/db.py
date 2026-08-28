@@ -308,6 +308,329 @@ def init_week3_seed_data(session: Session) -> None:
     session.commit()
 
 
+def init_phase4_seed_data(session: Session) -> None:
+    """Idempotently seed reference demo data for FengShuiRule and ConstructionScheduleNorm."""
+    from app.models import (
+        ConstructionScheduleNorm,
+        FengShuiGroup,
+        FengShuiRating,
+        FengShuiRule,
+    )
+
+    # 1. Seed FengShuiRules (8 Cung Mệnh x 8 Directions)
+    feng_shui_rules_data = [
+        # Khảm (Đông Tứ Mệnh)
+        {
+            "cung_menh": "Khảm",
+            "group": FengShuiGroup.DONG_TU_MENH,
+            "direction": "Bắc",
+            "rating": FengShuiRating.PHUC_VI,
+            "description": "Phục Vị: Củng cố sức mạnh tinh thần, mang lại may mắn.",
+        },
+        {
+            "cung_menh": "Khảm",
+            "group": FengShuiGroup.DONG_TU_MENH,
+            "direction": "Nam",
+            "rating": FengShuiRating.DIEN_NIEN,
+            "description": "Diên Niên: Củng cố các mối quan hệ gia đình, tình yêu.",
+        },
+        {
+            "cung_menh": "Khảm",
+            "group": FengShuiGroup.DONG_TU_MENH,
+            "direction": "Đông",
+            "rating": FengShuiRating.THIEN_Y,
+            "description": "Thiên Y: Cải thiện sức khỏe, trường thọ.",
+        },
+        {
+            "cung_menh": "Khảm",
+            "group": FengShuiGroup.DONG_TU_MENH,
+            "direction": "Đông Nam",
+            "rating": FengShuiRating.SINH_KHI,
+            "description": "Sinh Khí: Thu hút tài lộc, danh tiếng, thăng tiến.",
+        },
+        {
+            "cung_menh": "Khảm",
+            "group": FengShuiGroup.DONG_TU_MENH,
+            "direction": "Tây",
+            "rating": FengShuiRating.HOA_HAI,
+            "description": "Họa Hại: Không may mắn, thị phi, thất bại.",
+        },
+        {
+            "cung_menh": "Khảm",
+            "group": FengShuiGroup.DONG_TU_MENH,
+            "direction": "Tây Bắc",
+            "rating": FengShuiRating.LUC_SAT,
+            "description": "Lục Sát: Xáo trộn quan hệ tình cảm, thù hận, kiện tụng.",
+        },
+        {
+            "cung_menh": "Khảm",
+            "group": FengShuiGroup.DONG_TU_MENH,
+            "direction": "Tây Nam",
+            "rating": FengShuiRating.TUYET_MENH,
+            "description": "Tuyệt Mệnh: Tránh chọn, tổn hại sức khỏe, tai hại.",
+        },
+        {
+            "cung_menh": "Khảm",
+            "group": FengShuiGroup.DONG_TU_MENH,
+            "direction": "Đông Bắc",
+            "rating": FengShuiRating.NGU_QUY,
+            "description": "Ngũ Quỷ: Mất nguồn thu nhập, mất việc làm, cãi lộn.",
+        },
+        # Ly (Đông Tứ Mệnh)
+        {
+            "cung_menh": "Ly",
+            "group": FengShuiGroup.DONG_TU_MENH,
+            "direction": "Nam",
+            "rating": FengShuiRating.PHUC_VI,
+            "description": "Phục Vị: An yên, vạn sự thuận lợi.",
+        },
+        {
+            "cung_menh": "Ly",
+            "group": FengShuiGroup.DONG_TU_MENH,
+            "direction": "Đông",
+            "rating": FengShuiRating.SINH_KHI,
+            "description": "Sinh Khí: Tài lộc vượng phát, công danh hiển đạt.",
+        },
+        {
+            "cung_menh": "Ly",
+            "group": FengShuiGroup.DONG_TU_MENH,
+            "direction": "Đông Nam",
+            "rating": FengShuiRating.THIEN_Y,
+            "description": "Thiên Y: Sức khỏe dồi dào, tâm trí minh mẫn.",
+        },
+        {
+            "cung_menh": "Ly",
+            "group": FengShuiGroup.DONG_TU_MENH,
+            "direction": "Bắc",
+            "rating": FengShuiRating.DIEN_NIEN,
+            "description": "Diên Niên: Hòa thuận gia đạo, tình cảm gắn kết.",
+        },
+        {
+            "cung_menh": "Ly",
+            "group": FengShuiGroup.DONG_TU_MENH,
+            "direction": "Tây",
+            "rating": FengShuiRating.NGU_QUY,
+            "description": "Ngũ Quỷ: Dễ xung đột, mất của.",
+        },
+        {
+            "cung_menh": "Ly",
+            "group": FengShuiGroup.DONG_TU_MENH,
+            "direction": "Tây Bắc",
+            "rating": FengShuiRating.TUYET_MENH,
+            "description": "Tuyệt Mệnh: Suy sụp tài lộc và sức khỏe.",
+        },
+        {
+            "cung_menh": "Ly",
+            "group": FengShuiGroup.DONG_TU_MENH,
+            "direction": "Tây Nam",
+            "rating": FengShuiRating.LUC_SAT,
+            "description": "Lục Sát: Tai tiếng, kiện tụng.",
+        },
+        {
+            "cung_menh": "Ly",
+            "group": FengShuiGroup.DONG_TU_MENH,
+            "direction": "Đông Bắc",
+            "rating": FengShuiRating.HOA_HAI,
+            "description": "Họa Hại: Xui xẻo nhỏ, vướng mắc công việc.",
+        },
+        # Càn (Tây Tứ Mệnh)
+        {
+            "cung_menh": "Càn",
+            "group": FengShuiGroup.TAY_TU_MENH,
+            "direction": "Tây Bắc",
+            "rating": FengShuiRating.PHUC_VI,
+            "description": "Phục Vị: Củng cố bản lĩnh, gia đạo vững vàng.",
+        },
+        {
+            "cung_menh": "Càn",
+            "group": FengShuiGroup.TAY_TU_MENH,
+            "direction": "Tây",
+            "rating": FengShuiRating.SINH_KHI,
+            "description": "Sinh Khí: Hướng vượng tài lộc, phát triển sự nghiệp.",
+        },
+        {
+            "cung_menh": "Càn",
+            "group": FengShuiGroup.TAY_TU_MENH,
+            "direction": "Đông Bắc",
+            "rating": FengShuiRating.THIEN_Y,
+            "description": "Thiên Y: Gia đạo bình an, bệnh tật tiêu trừ.",
+        },
+        {
+            "cung_menh": "Càn",
+            "group": FengShuiGroup.TAY_TU_MENH,
+            "direction": "Tây Nam",
+            "rating": FengShuiRating.DIEN_NIEN,
+            "description": "Diên Niên: Khí tốt cho các quan hệ đối ngoại và gia đình.",
+        },
+        {
+            "cung_menh": "Càn",
+            "group": FengShuiGroup.TAY_TU_MENH,
+            "direction": "Nam",
+            "rating": FengShuiRating.TUYET_MENH,
+            "description": "Tuyệt Mệnh: Nguy cơ hao tổn lớn.",
+        },
+        {
+            "cung_menh": "Càn",
+            "group": FengShuiGroup.TAY_TU_MENH,
+            "direction": "Bắc",
+            "rating": FengShuiRating.LUC_SAT,
+            "description": "Lục Sát: Rắc rối tình cảm, bất hòa.",
+        },
+        {
+            "cung_menh": "Càn",
+            "group": FengShuiGroup.TAY_TU_MENH,
+            "direction": "Đông",
+            "rating": FengShuiRating.NGU_QUY,
+            "description": "Ngũ Quỷ: Thất thoát tài chính, bất an.",
+        },
+        {
+            "cung_menh": "Càn",
+            "group": FengShuiGroup.TAY_TU_MENH,
+            "direction": "Đông Nam",
+            "rating": FengShuiRating.HOA_HAI,
+            "description": "Họa Hại: Thị phi và rủi ro bất ngờ.",
+        },
+        # Khôn (Tây Tứ Mệnh)
+        {
+            "cung_menh": "Khôn",
+            "group": FengShuiGroup.TAY_TU_MENH,
+            "direction": "Tây Nam",
+            "rating": FengShuiRating.PHUC_VI,
+            "description": "Phục Vị: Gia đạo an yên, gặp nhiều điều lành.",
+        },
+        {
+            "cung_menh": "Khôn",
+            "group": FengShuiGroup.TAY_TU_MENH,
+            "direction": "Tây Bắc",
+            "rating": FengShuiRating.DIEN_NIEN,
+            "description": "Diên Niên: Tình cảm gắn kết, sự nghiệp ổn định.",
+        },
+        {
+            "cung_menh": "Khôn",
+            "group": FengShuiGroup.TAY_TU_MENH,
+            "direction": "Tây",
+            "rating": FengShuiRating.THIEN_Y,
+            "description": "Thiên Y: Sức khỏe dồi dào, sống lâu.",
+        },
+        {
+            "cung_menh": "Khôn",
+            "group": FengShuiGroup.TAY_TU_MENH,
+            "direction": "Đông Bắc",
+            "rating": FengShuiRating.SINH_KHI,
+            "description": "Sinh Khí: Cát khí vượng, tài lộc dồi dào.",
+        },
+        {
+            "cung_menh": "Khôn",
+            "group": FengShuiGroup.TAY_TU_MENH,
+            "direction": "Nam",
+            "rating": FengShuiRating.LUC_SAT,
+            "description": "Lục Sát: Tránh chọn, dễ sinh tranh chấp.",
+        },
+        {
+            "cung_menh": "Khôn",
+            "group": FengShuiGroup.TAY_TU_MENH,
+            "direction": "Bắc",
+            "rating": FengShuiRating.TUYET_MENH,
+            "description": "Tuyệt Mệnh: Suy sụp sức khỏe và tài chính.",
+        },
+        {
+            "cung_menh": "Khôn",
+            "group": FengShuiGroup.TAY_TU_MENH,
+            "direction": "Đông",
+            "rating": FengShuiRating.HOA_HAI,
+            "description": "Họa Hại: Rắc rối thị phi nhỏ.",
+        },
+        {
+            "cung_menh": "Khôn",
+            "group": FengShuiGroup.TAY_TU_MENH,
+            "direction": "Đông Nam",
+            "rating": FengShuiRating.NGU_QUY,
+            "description": "Ngũ Quỷ: Mất việc làm, tranh cãi.",
+        },
+    ]
+
+    for rule_dict in feng_shui_rules_data:
+        existing = session.exec(
+            select(FengShuiRule).where(
+                FengShuiRule.cung_menh == rule_dict["cung_menh"],
+                FengShuiRule.direction == rule_dict["direction"],
+            )
+        ).first()
+        if not existing:
+            session.add(FengShuiRule(**rule_dict))
+
+    # 2. Seed ConstructionScheduleNorms (Exactly 7 Core Phases)
+    schedule_norms_data = [
+        {
+            "phase_code": "P01_PREPARATION",
+            "phase_name": "Chuẩn bị mặt bằng & Trắc địa",
+            "base_days": 5.0,
+            "days_per_100m2": 2.0,
+            "floor_multiplier": 1.0,
+            "sequence_order": 1,
+        },
+        {
+            "phase_code": "P02_FOUNDATION",
+            "phase_name": "Thi công móng & Công trình ngầm",
+            "base_days": 15.0,
+            "days_per_100m2": 5.0,
+            "floor_multiplier": 1.1,
+            "sequence_order": 2,
+        },
+        {
+            "phase_code": "P03_STRUCTURE",
+            "phase_name": "Thi công kết cấu khung (BTCT)",
+            "base_days": 20.0,
+            "days_per_100m2": 8.0,
+            "floor_multiplier": 1.2,
+            "sequence_order": 3,
+        },
+        {
+            "phase_code": "P04_WALL_ROOF",
+            "phase_name": "Xây tường & Đổ mái",
+            "base_days": 15.0,
+            "days_per_100m2": 5.0,
+            "floor_multiplier": 1.1,
+            "sequence_order": 4,
+        },
+        {
+            "phase_code": "P05_MEP",
+            "phase_name": "Lắp đặt hệ thống Điện nước MEP",
+            "base_days": 10.0,
+            "days_per_100m2": 4.0,
+            "floor_multiplier": 1.0,
+            "sequence_order": 5,
+        },
+        {
+            "phase_code": "P06_FINISHING",
+            "phase_name": "Hoàn thiện nội ngoại thất",
+            "base_days": 25.0,
+            "days_per_100m2": 10.0,
+            "floor_multiplier": 1.15,
+            "sequence_order": 6,
+        },
+        {
+            "phase_code": "P07_HANDOVER",
+            "phase_name": "Nghiệm thu & Bàn giao",
+            "base_days": 5.0,
+            "days_per_100m2": 1.0,
+            "floor_multiplier": 1.0,
+            "sequence_order": 7,
+        },
+    ]
+
+    for norm_dict in schedule_norms_data:
+        existing_norm = session.exec(
+            select(ConstructionScheduleNorm).where(
+                ConstructionScheduleNorm.phase_code == norm_dict["phase_code"]
+            )
+        ).first()
+        if not existing_norm:
+            session.add(ConstructionScheduleNorm(**norm_dict))
+
+    session.commit()
+
+
 def init_db(session: Session) -> None:
     from sqlmodel import SQLModel
 
@@ -325,3 +648,4 @@ def init_db(session: Session) -> None:
         user = crud.create_user(session=session, user_create=user_in)
 
     init_week3_seed_data(session)
+    init_phase4_seed_data(session)

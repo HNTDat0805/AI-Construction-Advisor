@@ -3,12 +3,15 @@ from starlette.routing import Route
 from app.api.routes import (
     construction_surveys,
     estimates,
+    feng_shui,
     house_plans,
     items,
     land_analysis,
     login,
     materials,
     private,
+    proposals,
+    schedules,
     users,
     utils,
 )
@@ -77,6 +80,10 @@ api_routes = [
     # Estimates routes
     Route("/estimates/", estimates.create_estimate, methods=["POST"]),
     Route("/estimates/{id}", estimates.get_estimate, methods=["GET"]),
+    # Phase 4: Feng Shui, Construction Schedules, & Master Proposals routes
+    Route("/feng-shui/analyze", feng_shui.analyze_feng_shui, methods=["POST"]),
+    Route("/schedules/calculate", schedules.calculate_schedule, methods=["POST"]),
+    Route("/proposals/generate", proposals.generate_proposal, methods=["POST"]),
 ]
 
 if settings.APP_ENV == "development" or settings.ENVIRONMENT == "development":

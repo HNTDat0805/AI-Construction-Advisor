@@ -86,7 +86,7 @@ class MaterialEngine:
 
                 items.append(
                     MaterialQuantityItem(
-                        category=category,  # type: ignore
+                        category=category,
                         material_code=rule.material_code,
                         material_name=name,
                         quantity=round(mat_qty, 2),

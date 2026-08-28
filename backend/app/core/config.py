@@ -42,13 +42,18 @@ class Settings(BaseSettings):
     LAND_AREA_TOLERANCE_RATIO: float = 0.25
     LAND_AREA_TOLERANCE_ABSOLUTE: float = 5.0
 
-    # Week 3: AI Provider & Estimation Policy Configuration
+    # Week 3 & Phase 4: AI Provider, Estimation & Advisory Policy Configuration
     AI_PROVIDER: Literal["mock", "openrouter", "gemini"] = "mock"
     AI_API_KEY: str | None = None
     AI_TIMEOUT_SECONDS: int = 10
     MAX_PRICE_AGE_DAYS: int = 30
     DEFAULT_CONSTRUCTION_DENSITY_MAX: float = 0.80
     ESTIMATE_CONTINGENCY_RATIO: float = 0.05
+    ESTIMATE_LABOR_RATIO: float = 0.30
+    FENG_SHUI_DISCLAIMER: str = (
+        "Dữ liệu tư vấn phong thủy Bát Trạch mang tính chất tham khảo truyền thống dân gian, "
+        "không đại diện cho chuẩn mực kỹ thuật hay chứng nhận khoa học."
+    )
 
     @field_validator("DATABASE_URL", mode="before")
     @classmethod
