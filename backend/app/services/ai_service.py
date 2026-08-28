@@ -52,6 +52,11 @@ class BaseAIProvider(ABC):
         """Returns ranked candidates with match_score (0-100), reasons, and warnings."""
         pass
 
+    @abstractmethod
+    def generate_chat_response(self, message: str, system_prompt: str) -> str:
+        """Generates a conversational AI response for a given user message."""
+        pass
+
 
 class MockAIProvider(BaseAIProvider):
     """Deterministic Mock AI Provider for offline testing."""
@@ -120,6 +125,10 @@ class MockAIProvider(BaseAIProvider):
 
         results.sort(key=lambda x: x["match_score"], reverse=True)
         return results
+
+    def generate_chat_response(self, message: str, system_prompt: str) -> str:
+        """Mock chat response for testing — returns a deterministic reply."""
+        return f"[Mock AI] Câu hỏi của bạn: '{message}'. Đây là phản hồi mock từ hệ thống kiểm thử."
 
 
 class GeminiAIProvider(BaseAIProvider):
@@ -226,6 +235,42 @@ class GeminiAIProvider(BaseAIProvider):
                 raise
             raise GeminiAPIError(
                 f"Lỗi kết nối hoặc xử lý từ Gemini API: {str(e)}"
+            ) from e
+
+    def generate_chat_response(self, message: str, system_prompt: str) -> str:
+        """Generates a free-form conversational response using Gemini API."""
+        client = self._get_client()
+
+        config = types.GenerateContentConfig(
+            system_instruction=system_prompt,
+            temperature=0.7,
+        )
+
+        try:
+            logger.info(
+                "Calling Gemini chat API model=%s msg_len=%d",
+                self.model,
+                len(message),
+            )
+            response = client.models.generate_content(
+                model=self.model,
+                contents=message,
+                config=config,
+            )
+
+            if not response.text:
+                raise GeminiAPIError(
+                    "Phản hồi chat từ Gemini API rỗng hoặc bị chặn bởi bộ lọc an toàn."
+                )
+
+            return response.text.strip()
+
+        except Exception as e:
+            logger.error("Gemini chat API call failed: %s", str(e))
+            if isinstance(e, GeminiConfigurationError | GeminiAPIError):
+                raise
+            raise GeminiAPIError(
+                f"Lỗi kết nối hoặc xử lý chat từ Gemini API: {str(e)}"
             ) from e
 
 

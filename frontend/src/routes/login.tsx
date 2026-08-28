@@ -23,11 +23,11 @@ import { PasswordInput } from "@/components/ui/password-input"
 import useAuth, { isLoggedIn } from "@/hooks/useAuth"
 
 const formSchema = z.object({
-  username: z.email({ message: "Invalid email address" }),
+  username: z.email({ message: "Địa chỉ email không hợp lệ" }),
   password: z
     .string()
-    .min(1, { message: "Password is required" })
-    .min(8, { message: "Password must be at least 8 characters" }),
+    .min(1, { message: "Vui lòng nhập mật khẩu" })
+    .min(8, { message: "Mật khẩu phải chứa ít nhất 8 ký tự" }),
 }) satisfies z.ZodType<AccessToken>
 
 type FormData = z.infer<typeof formSchema>
@@ -37,14 +37,14 @@ export const Route = createFileRoute("/login")({
   beforeLoad: async () => {
     if (isLoggedIn()) {
       throw redirect({
-        to: "/",
+        to: "/admin",
       })
     }
   },
   head: () => ({
     meta: [
       {
-        title: "Log In - FastAPI Template",
+        title: "Đăng Nhập Quản Trị — Xây Nhà Thông Minh",
       },
     ],
   }),
@@ -75,7 +75,10 @@ function Login() {
           className="flex flex-col gap-6"
         >
           <div className="flex flex-col items-center gap-2 text-center">
-            <h1 className="text-2xl font-bold">Login to your account</h1>
+            <h1 className="text-2xl font-bold text-slate-900">Đăng Nhập Trang Quản Trị</h1>
+            <p className="text-xs text-slate-500">
+              Dành riêng cho Quản trị viên hệ thống Xây Nhà Thông Minh
+            </p>
           </div>
 
           <div className="grid gap-4">
@@ -84,11 +87,11 @@ function Login() {
               name="username"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Email</FormLabel>
+                  <FormLabel>Email Quản Trị</FormLabel>
                   <FormControl>
                     <Input
                       data-testid="email-input"
-                      placeholder="user@example.com"
+                      placeholder="admin@example.com"
                       type="email"
                       {...field}
                     />
@@ -104,18 +107,18 @@ function Login() {
               render={({ field }) => (
                 <FormItem>
                   <div className="flex items-center">
-                    <FormLabel>Password</FormLabel>
+                    <FormLabel>Mật Khẩu</FormLabel>
                     <RouterLink
                       to="/recover-password"
-                      className="ml-auto text-sm underline-offset-4 hover:underline"
+                      className="ml-auto text-sm underline-offset-4 hover:underline text-blue-600"
                     >
-                      Forgot your password?
+                      Quên mật khẩu?
                     </RouterLink>
                   </div>
                   <FormControl>
                     <PasswordInput
                       data-testid="password-input"
-                      placeholder="Password"
+                      placeholder="Mật khẩu của bạn"
                       {...field}
                     />
                   </FormControl>
@@ -124,16 +127,9 @@ function Login() {
               )}
             />
 
-            <LoadingButton type="submit" loading={loginMutation.isPending}>
-              Log In
+            <LoadingButton type="submit" loading={loginMutation.isPending} className="bg-blue-600 hover:bg-blue-700 text-white font-bold">
+              Đăng Nhập Quản Trị
             </LoadingButton>
-          </div>
-
-          <div className="text-center text-sm">
-            Don't have an account yet?{" "}
-            <RouterLink to="/signup" className="underline underline-offset-4">
-              Sign up
-            </RouterLink>
           </div>
         </form>
       </Form>

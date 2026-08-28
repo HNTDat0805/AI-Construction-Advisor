@@ -14,7 +14,9 @@ if db_url.startswith("sqlite"):
         db_url, connect_args={"check_same_thread": False}, poolclass=StaticPool
     )
 else:
-    engine = create_engine(db_url)
+    from sqlalchemy.pool import NullPool
+
+    engine = create_engine(db_url, poolclass=NullPool)
 
 SQLModel.metadata.create_all(engine)
 

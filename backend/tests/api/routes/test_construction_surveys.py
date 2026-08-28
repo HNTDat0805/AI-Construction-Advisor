@@ -288,7 +288,9 @@ def test_update_construction_survey_superuser(
 def test_update_construction_survey_forbidden(
     client: TestClient, normal_user_token_headers: dict[str, str], db: Session
 ) -> None:
-    other_owner_id = uuid.uuid4()
+    from tests.utils.user import create_random_user
+
+    other_user = create_random_user(db)
     survey_in = ConstructionSurveyCreate(
         land_area=80.0,
         land_length=16.0,
@@ -300,7 +302,7 @@ def test_update_construction_survey_forbidden(
         budget=1500000000.0,
     )
     survey = create_construction_survey(
-        session=db, survey_in=survey_in, owner_id=other_owner_id
+        session=db, survey_in=survey_in, owner_id=other_user.id
     )
 
     update_data = {"number_of_floors": 4}
@@ -432,7 +434,9 @@ def test_delete_construction_survey_superuser(
 def test_delete_construction_survey_forbidden(
     client: TestClient, normal_user_token_headers: dict[str, str], db: Session
 ) -> None:
-    other_owner_id = uuid.uuid4()
+    from tests.utils.user import create_random_user
+
+    other_user = create_random_user(db)
     survey_in = ConstructionSurveyCreate(
         land_area=80.0,
         land_length=16.0,
@@ -444,7 +448,7 @@ def test_delete_construction_survey_forbidden(
         budget=1500000000.0,
     )
     survey = create_construction_survey(
-        session=db, survey_in=survey_in, owner_id=other_owner_id
+        session=db, survey_in=survey_in, owner_id=other_user.id
     )
 
     response = client.delete(

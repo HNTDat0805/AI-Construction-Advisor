@@ -1,10 +1,13 @@
 from starlette.routing import Route
 
 from app.api.routes import (
+    admin_customers,
+    chat,
     construction_surveys,
     estimates,
     feng_shui,
     house_plans,
+    house_selections,
     items,
     land_analysis,
     login,
@@ -84,6 +87,35 @@ api_routes = [
     Route("/feng-shui/analyze", feng_shui.analyze_feng_shui, methods=["POST"]),
     Route("/schedules/calculate", schedules.calculate_schedule, methods=["POST"]),
     Route("/proposals/generate", proposals.generate_proposal, methods=["POST"]),
+    # Public Chat AI Assistant
+    Route("/chat", chat.send_chat_message, methods=["POST"]),
+    # Public Guest House Selection route
+    Route(
+        "/house-selections/confirm",
+        house_selections.confirm_house_selection,
+        methods=["POST"],
+    ),
+    # Admin Customer Lead routes
+    Route(
+        "/admin/customers",
+        admin_customers.list_admin_customers,
+        methods=["GET"],
+    ),
+    Route(
+        "/admin/customers/{id}",
+        admin_customers.get_admin_customer_detail,
+        methods=["GET"],
+    ),
+    Route(
+        "/admin/customers/{id}/status",
+        admin_customers.update_admin_customer_status,
+        methods=["PATCH"],
+    ),
+    Route(
+        "/admin/dashboard/stats",
+        admin_customers.get_admin_dashboard_stats,
+        methods=["GET"],
+    ),
 ]
 
 if settings.APP_ENV == "development" or settings.ENVIRONMENT == "development":

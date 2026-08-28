@@ -10,7 +10,7 @@ export const Route = createFileRoute("/_layout/surveys")({
   head: () => ({
     meta: [
       {
-        title: "Khảo sát nhu cầu xây dựng - AI Construction Advisor",
+        title: "Khảo sát nhu cầu xây dựng - Xây Nhà Thông Minh",
       },
     ],
   }),

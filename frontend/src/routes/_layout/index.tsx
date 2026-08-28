@@ -3,7 +3,6 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { HeroSection } from "@/features/hero/HeroSection";
-import { WorkflowSection } from "@/features/workflow/WorkflowSection";
 import { SurveyWizard } from "@/features/survey/SurveyWizard";
 import { AnalysisLoading } from "@/features/survey/AnalysisLoading";
 import { ProposalDashboard } from "@/features/dashboard/ProposalDashboard";
@@ -24,12 +23,12 @@ export const Route = createFileRoute("/_layout/")({
   head: () => ({
     meta: [
       {
-        title: "AI Construction Advisor — Nền Tảng Tư Vấn Xây Dựng Thông Minh",
+        title: "Xây Nhà Thông Minh — Tư Vấn Và Hỗ Trợ Xây Nhà",
       },
       {
         name: "description",
         content:
-          "Phân tích khu đất, đề xuất mẫu nhà 3D, bóc tách khối lượng vật tư, dự toán chi phí & tư vấn phong thủy Bát Trạch tự động bằng AI.",
+          "Phân tích khu đất, gợi ý mẫu nhà, tính toán khối lượng vật tư, dự toán chi phí & tư vấn phong thủy Bát Trạch đầy đủ và chính xác.",
       },
     ],
   }),
@@ -54,7 +53,7 @@ function IndexPage() {
   };
 
   const handleExploreWorkflow = () => {
-    const el = document.getElementById("workflow");
+    const el = document.getElementById("survey-wizard");
     if (el) {
       el.scrollIntoView({ behavior: "smooth" });
     }
@@ -89,7 +88,7 @@ function IndexPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-white flex flex-col font-sans">
+    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col font-sans">
       <Header onStartSurvey={handleStartSurvey} />
 
       <main className="flex-1">
@@ -112,8 +111,6 @@ function IndexPage() {
               onExploreWorkflow={handleExploreWorkflow}
             />
 
-            <WorkflowSection />
-
             <SurveyWizard onSubmitProposal={handleSubmitProposalRequest} />
 
             <ProjectGallery />
@@ -134,8 +131,9 @@ function IndexPage() {
         onSelectPlan={handleSelectPlan}
       />
 
-      {/* Floating AI Assistant Chat Drawer */}
+      {/* AI Chat Assistant */}
       <FloatingAIAssistant />
+
     </div>
   );
 }

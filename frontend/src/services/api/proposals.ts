@@ -14,6 +14,9 @@ export interface FinalProposalRequest {
   bedroom_count?: number | null;
   bathroom_count?: number | null;
   additional_requirements?: string | null;
+  customer_name?: string | null;
+  customer_phone?: string | null;
+  customer_email?: string | null;
 }
 
 export interface LandAnalysisResult {
@@ -294,7 +297,7 @@ function generateMockProposal(req: FinalProposalRequest): FinalProposalResponse 
           construction_area: constArea,
           estimated_cost_min: constArea * 6200000,
           estimated_cost_max: constArea * 7800000,
-          description: "Mái Thái thoát nước tốt, chống nóng vượt trội.",
+          description: "Mái Thái thoát nước tốt, hỗ trợ chống nóng.",
           image_url: "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=1200&q=80",
         },
         match_score: 88,

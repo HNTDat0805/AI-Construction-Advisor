@@ -1,7 +1,7 @@
 export const SITE_CONFIG = {
-  name: "AI Construction Advisor",
-  tagline: "Nền tảng tư vấn xây dựng thông minh hàng đầu Việt Nam",
-  description: "Phân tích khu đất, đề xuất mẫu nhà, tính khối lượng vật tư, dự toán chi phí & tư vấn phong thủy tự động bằng AI.",
+  name: "Xây Nhà Thông Minh",
+  tagline: "Nền tảng tư vấn và hỗ trợ xây nhà",
+  description: "Phân tích khu đất, gợi ý mẫu nhà, tính khối lượng vật tư, dự toán chi phí và tư vấn phong thủy đầy đủ theo nhu cầu của bạn.",
   contactPhone: "0908 123 456",
   contactEmail: "lienhe@aiconstruction.vn",
   address: "Tòa nhà Innovation, Khu Công nghệ cao, TP. Thủ Đức, TP. Hồ Chí Minh",
@@ -9,14 +9,10 @@ export const SITE_CONFIG = {
 
 export const NAV_LINKS = [
   { name: "Trang chủ", href: "/" },
-  { name: "Khảo sát nhu cầu", href: "/#survey-wizard" },
-  { name: "Mẫu nhà", href: "/#house-models" },
-  { name: "Dự toán", href: "/#cost-estimator" },
-  { name: "Vật tư", href: "/#materials" },
-  { name: "Phong thủy", href: "/#feng-shui" },
-  { name: "Tiến độ", href: "/#timeline" },
-  { name: "Dự án", href: "/#projects" },
-  { name: "Tin tức", href: "/#blog" },
+  { name: "Khảo sát xây nhà", href: "/#survey-wizard" },
+  { name: "Dự án mẫu", href: "/#projects" },
+  { name: "Khách hàng nói gì", href: "/#testimonials" },
+  { name: "Cẩm nang", href: "/#blog" },
 ];
 
 export const ARCHITECTURAL_STYLES = [
@@ -24,7 +20,7 @@ export const ARCHITECTURAL_STYLES = [
   { id: "neoclassical", name: "Tân cổ điển", desc: "Sang trọng, đường nét phào chỉ mềm mại, đối xứng" },
   { id: "minimalist", name: "Tối giản (Japandi)", desc: "Tinh tế, mộc mạc, tập trung vào công năng" },
   { id: "thai_roof", name: "Mái Thái", desc: "Mái dốc thoát nước tốt, mát mẻ, quen thuộc" },
-  { id: "townhouse", name: "Nhà phố thông minh", desc: "Tối ưu mặt tiền hẹp, thông tầng thoáng mát" },
+  { id: "townhouse", name: "Nhà phố hiện đại", desc: "Tối ưu mặt tiền hẹp, thông tầng thoáng mát" },
   { id: "villa", name: "Biệt thự sân vườn", desc: "Rộng rãi, xanh mát, đẳng cấp" },
   { id: "single_story", name: "Nhà cấp 4 mái Nhật", desc: "Tiết kiệm chi phí, sinh hoạt thuận tiện" },
 ];
@@ -82,7 +78,7 @@ export const TESTIMONIALS = [
     name: "Anh Nguyễn Văn Hùng",
     role: "Chủ đầu tư nhà phố 3 tầng tại Bình Thạnh",
     rating: 5,
-    comment: "Nhờ AI Construction Advisor phân tích khu đất 5x16m, gia đình tôi đã chọn được đúng mẫu nhà vừa vặn ngân sách 1.4 tỷ. Dự toán vật tư chính xác đến 95%.",
+    comment: "Nhờ nền tảng Xây Nhà Thông Minh phân tích khu đất 5x16m, gia đình tôi đã chọn được đúng mẫu nhà vừa vặn ngân sách 1.4 tỷ. Dự toán vật tư chính xác đến 95%.",
     avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80",
   },
   {

@@ -128,8 +128,52 @@ class ProposalOrchestrator:
             session=session, request=schedule_req
         )
 
+        # 0. Customer & Survey Lead Persistence (if contact details provided)
+        customer_id = None
+        survey_id = request.survey_id
+
+        if request.phone and request.full_name:
+            from sqlmodel import select
+            from app.models import ConstructionSurvey, Customer
+
+            clean_phone = request.phone.strip()
+            clean_name = request.full_name.strip()
+            clean_email = request.email.strip() if request.email else None
+
+            stmt = select(Customer).where(Customer.phone == clean_phone)
+            customer = session.exec(stmt).first()
+            if not customer:
+                customer = Customer(
+                    full_name=clean_name,
+                    phone=clean_phone,
+                    email=clean_email,
+                )
+                session.add(customer)
+                session.commit()
+                session.refresh(customer)
+            customer_id = customer.id
+
+            if not survey_id:
+                survey = ConstructionSurvey(
+                    customer_id=customer.id,
+                    land_area=land_area,
+                    land_length=request.land_length,
+                    land_width=request.land_width,
+                    owner_age=2026 - request.owner_birth_year if request.owner_birth_year else 35,
+                    number_of_floors=request.number_of_floors,
+                    bedroom_count=request.bedroom_count,
+                    bathroom_count=request.bathroom_count,
+                    budget=target_house_plan.reference_cost_range_min if target_house_plan else 1_000_000_000,
+                )
+                session.add(survey)
+                session.commit()
+                session.refresh(survey)
+                survey_id = survey.id
+
         # 7. Aggregate into Final Proposal Response
         return FinalProposalResponse(
+            survey_id=survey_id,
+            customer_id=customer_id,
             land_analysis=land_analysis,
             selected_house_plan=selected_house_plan,
             recommendations=recommendations,

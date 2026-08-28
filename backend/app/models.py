@@ -152,6 +152,42 @@ class NewPassword(SQLModel):
     new_password: str = Field(min_length=8, max_length=128)
 
 
+# ==============================================================================
+# GUEST LEAD & ADMIN CONSULTATION MANAGEMENT MODELS
+# ==============================================================================
+
+
+class CustomerStatus(StrEnum):
+    NEW = "NEW"
+    CONTACTED = "CONTACTED"
+    CONSULTING = "CONSULTING"
+    CLOSED = "CLOSED"
+
+
+class CustomerBase(SQLModel):
+    full_name: str = Field(min_length=1, max_length=255, description="Họ và tên khách hàng")
+    phone: str = Field(min_length=8, max_length=20, index=True, description="Số điện thoại")
+    email: EmailStr | None = Field(default=None, max_length=255, description="Email (nếu có)")
+
+
+class CustomerCreate(CustomerBase):
+    pass
+
+
+class Customer(CustomerBase, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    created_at: datetime = Field(
+        default_factory=get_datetime_utc,
+        sa_type=DateTime(timezone=True),  # type: ignore
+    )
+    updated_at: datetime = Field(
+        default_factory=get_datetime_utc,
+        sa_type=DateTime(timezone=True),  # type: ignore
+    )
+    surveys: list[ConstructionSurvey] = Relationship(back_populates="customer")
+    selections: list[HouseSelection] = Relationship(back_populates="customer")
+
+
 # Shared properties for ConstructionSurvey
 class ConstructionSurveyBase(SQLModel):
     land_area: float = Field(gt=0, description="Diện tích khu đất (m²)")
@@ -258,6 +294,9 @@ class ConstructionSurvey(ConstructionSurveyBase, table=True):
     owner_id: uuid.UUID | None = Field(
         default=None, foreign_key="user.id", nullable=True, ondelete="SET NULL"
     )
+    customer_id: uuid.UUID | None = Field(
+        default=None, foreign_key="customer.id", nullable=True, ondelete="SET NULL"
+    )
     desired_rooms: list[RoomType] = Field(
         default_factory=list,
         sa_column=Column(JSON, nullable=False, server_default="[]"),
@@ -271,12 +310,14 @@ class ConstructionSurvey(ConstructionSurveyBase, table=True):
         sa_type=DateTime(timezone=True),  # type: ignore
     )
     owner: User | None = Relationship(back_populates="surveys")
+    customer: Customer | None = Relationship(back_populates="surveys")
 
 
 # Properties to return via API
 class ConstructionSurveyPublic(ConstructionSurveyBase):
     id: uuid.UUID
     owner_id: uuid.UUID | None = None
+    customer_id: uuid.UUID | None = None
     created_at: datetime | None = None
     updated_at: datetime | None = None
 
@@ -726,6 +767,9 @@ class ConstructionScheduleResult(SQLModel):
 class FinalProposalRequest(SQLModel):
     survey_id: uuid.UUID | None = None
     house_plan_id: uuid.UUID | None = None
+    full_name: str | None = Field(default=None, max_length=255)
+    phone: str | None = Field(default=None, max_length=20)
+    email: EmailStr | None = Field(default=None, max_length=255)
     land_width: float = Field(gt=0)
     land_length: float = Field(gt=0)
     number_of_floors: int = Field(ge=1)
@@ -738,6 +782,8 @@ class FinalProposalRequest(SQLModel):
 
 
 class FinalProposalResponse(SQLModel):
+    survey_id: uuid.UUID | None = None
+    customer_id: uuid.UUID | None = None
     land_analysis: LandAnalysisResult
     selected_house_plan: HousePlanPublic | None = None
     recommendations: list[HouseRecommendation] = Field(default_factory=list)
@@ -747,3 +793,88 @@ class FinalProposalResponse(SQLModel):
     feng_shui: FengShuiResult
     schedule: ConstructionScheduleResult
     generated_at: datetime = Field(default_factory=get_datetime_utc)
+
+
+# ==============================================================================
+# HOUSE SELECTIONS & ADMIN DTO SCHEMAS
+# ==============================================================================
+
+
+class HouseSelectionBase(SQLModel):
+    customer_id: uuid.UUID = Field(foreign_key="customer.id", index=True)
+    survey_id: uuid.UUID | None = Field(
+        default=None, foreign_key="constructionsurvey.id", nullable=True
+    )
+    house_plan_id: uuid.UUID = Field(foreign_key="houseplan.id", index=True)
+    status: CustomerStatus = Field(default=CustomerStatus.NEW, description="Trạng thái xử lý lead")
+    notes: str | None = Field(default=None, max_length=1000, description="Ghi chú tư vấn của Admin")
+
+
+class HouseSelection(HouseSelectionBase, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    selected_at: datetime = Field(
+        default_factory=get_datetime_utc,
+        sa_type=DateTime(timezone=True),  # type: ignore
+    )
+    created_at: datetime = Field(
+        default_factory=get_datetime_utc,
+        sa_type=DateTime(timezone=True),  # type: ignore
+    )
+    updated_at: datetime = Field(
+        default_factory=get_datetime_utc,
+        sa_type=DateTime(timezone=True),  # type: ignore
+    )
+    customer: Customer = Relationship(back_populates="selections")
+    survey: ConstructionSurvey | None = Relationship()
+    house_plan: HousePlan = Relationship()
+
+
+class HouseSelectionPublic(HouseSelectionBase):
+    id: uuid.UUID
+    selected_at: datetime
+    created_at: datetime
+    updated_at: datetime
+    house_plan: HousePlanPublic | None = None
+
+
+class CustomerPublic(CustomerBase):
+    id: uuid.UUID
+    created_at: datetime
+    updated_at: datetime
+    selections: list[HouseSelectionPublic] = []
+    surveys: list[ConstructionSurveyPublic] = []
+
+
+class CustomerLeadDetailPublic(SQLModel):
+    customer: CustomerPublic
+    latest_survey: ConstructionSurveyPublic | None = None
+    selected_house_plan: HousePlanPublic | None = None
+    selection: HouseSelectionPublic | None = None
+    ai_recommendations: list[HouseRecommendation] = Field(default_factory=list)
+
+
+class CustomersPublic(SQLModel):
+    data: list[CustomerLeadDetailPublic]
+    count: int
+
+
+class HouseSelectionConfirmRequest(SQLModel):
+    full_name: str = Field(min_length=1, max_length=255)
+    phone: str = Field(min_length=8, max_length=20)
+    email: EmailStr | None = Field(default=None, max_length=255)
+    survey_id: uuid.UUID | None = None
+    house_plan_id: uuid.UUID
+    notes: str | None = Field(default=None, max_length=1000)
+
+
+class CustomerStatusUpdate(SQLModel):
+    status: CustomerStatus
+    notes: str | None = Field(default=None, max_length=1000)
+
+
+class AdminDashboardStats(SQLModel):
+    total_customers: int
+    new_leads: int
+    contacted_leads: int
+    consulting_leads: int
+    closed_leads: int

@@ -1,10 +1,6 @@
-import React, { useState } from "react";
-import {
-  Sparkles,
-  X,
-  Send,
-  Bot,
-} from "lucide-react";
+import React, { useRef, useState, useEffect } from "react";
+import { Sparkles, X, Send, Bot, Loader2 } from "lucide-react";
+import { ChatService } from "@/services/api/chat";
 
 interface Message {
   id: string;
@@ -12,20 +8,39 @@ interface Message {
   text: string;
 }
 
+const QUICK_ACTIONS = [
+  "Nhà 2 tầng 5×15m ngân sách 1.5 tỷ được không?",
+  "Cách tính mật độ xây dựng cho phép?",
+  "Tuổi 1988 nên xây nhà hướng nào?",
+];
+
 export const FloatingAIAssistant: React.FC = () => {
   const [isOpen, setIsOpen] = useState<boolean>(false);
   const [input, setInput] = useState<string>("");
+  const [isLoading, setIsLoading] = useState<boolean>(false);
   const [messages, setMessages] = useState<Message[]>([
     {
       id: "m1",
       sender: "ai",
-      text: "Xin chào! Tôi là Trợ lý AI Construction Advisor. Tôi có thể giúp bạn phân tích khu đất, ước tính chi phí, tìm mẫu nhà và tư vấn phong thủy.",
+      text: "Xin chào! Tôi có thể giúp bạn tìm hiểu về mẫu nhà, công năng, vật tư và chi phí xây dựng.",
     },
   ]);
 
-  const handleSend = (textToSend?: string) => {
-    const msgText = textToSend || input;
-    if (!msgText.trim()) return;
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (isOpen) {
+      messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    }
+  }, [messages, isOpen]);
+
+  const appendMessage = (msg: Message) => {
+    setMessages((prev) => [...prev, msg]);
+  };
+
+  const handleSend = async (textOverride?: string) => {
+    const msgText = (textOverride ?? input).trim();
+    if (!msgText || isLoading) return;
 
     const userMsg: Message = {
       id: `u-${Date.now()}`,
@@ -33,25 +48,33 @@ export const FloatingAIAssistant: React.FC = () => {
       text: msgText,
     };
 
-    setMessages((prev) => [...prev, userMsg]);
-    if (!textToSend) setInput("");
+    appendMessage(userMsg);
+    if (!textOverride) setInput("");
+    setIsLoading(true);
 
-    // Simulate AI thinking and response abstraction
-    setTimeout(() => {
-      let replyText = "Tôi đã ghi nhận yêu cầu của bạn. Bạn có thể sử dụng công cụ Khảo sát AI trực tiếp trên màn hình chính để nhận báo cáo dự toán đầy đủ!";
-      if (msgText.includes("chi phí") || msgText.includes("dự toán")) {
-        replyText = "Dự toán chi phí được tính bằng công thức: Diện tích sàn × (Đơn giá vật tư + Nhân công). Hãy nhập kích thước đất ở phần Khảo sát để có con số chính xác!";
-      } else if (msgText.includes("phong thủy")) {
-        replyText = "Tư vấn phong thủy Bát Trạch xác định Cung Mệnh theo năm sinh âm lịch. Ví dụ: Gia chủ 1988 (Mậu Thìn) thuộc Cung Khôn (Tây Tứ Mệnh).";
-      }
-
-      const aiMsg: Message = {
+    try {
+      const response = await ChatService.sendMessage({ message: msgText });
+      appendMessage({
         id: `a-${Date.now()}`,
         sender: "ai",
-        text: replyText,
-      };
-      setMessages((prev) => [...prev, aiMsg]);
-    }, 600);
+        text: response.message,
+      });
+    } catch {
+      appendMessage({
+        id: `err-${Date.now()}`,
+        sender: "ai",
+        text: "Không thể kết nối với hệ thống tư vấn lúc này. Vui lòng thử lại sau.",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      handleSend();
+    }
   };
 
   return (
@@ -60,56 +83,52 @@ export const FloatingAIAssistant: React.FC = () => {
       {!isOpen && (
         <button
           onClick={() => setIsOpen(true)}
-          className="relative inline-flex items-center space-x-2 px-4 py-3 rounded-full bg-gradient-to-r from-amber-400 via-amber-500 to-amber-400 text-slate-950 font-extrabold text-xs shadow-2xl shadow-amber-500/40 hover:scale-105 transition-all cursor-pointer group"
+          className="relative inline-flex items-center space-x-2 px-4 py-3 rounded-full bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-xl shadow-blue-500/30 hover:scale-105 transition-all cursor-pointer"
+          aria-label="Mở trợ lý tư vấn xây dựng"
         >
-          <Sparkles className="w-4 h-4 fill-slate-950 animate-bounce" />
-          <span>AI Advisor</span>
+          <Sparkles className="w-4 h-4 fill-white/20" />
+          <span>Tư vấn ngay</span>
         </button>
       )}
 
-      {/* Floating Chat Panel Drawer */}
+      {/* Floating Chat Panel */}
       {isOpen && (
-        <div className="w-[360px] sm:w-[400px] h-[520px] bg-slate-900 border border-slate-800 rounded-3xl shadow-2xl flex flex-col overflow-hidden animate-in slide-in-from-bottom-5 duration-300">
+        <div className="w-[360px] sm:w-[400px] h-[520px] bg-white border border-slate-200 rounded-3xl shadow-2xl flex flex-col overflow-hidden animate-in slide-in-from-bottom-5 duration-300">
           {/* Panel Header */}
-          <div className="p-4 bg-slate-950 border-b border-slate-800 flex items-center justify-between">
+          <div className="p-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
             <div className="flex items-center space-x-2.5">
-              <div className="w-8 h-8 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center">
+              <div className="w-8 h-8 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center">
                 <Bot className="w-4 h-4" />
               </div>
               <div>
-                <h4 className="text-xs font-bold text-white">AI Construction Assistant</h4>
-                <span className="text-[10px] text-emerald-400 font-semibold block">● Online (AI Active)</span>
+                <h4 className="text-xs font-bold text-slate-900">Trợ lý Xây nhà</h4>
+                <span className="text-[10px] text-emerald-600 font-semibold block">
+                  ● Trực tuyến
+                </span>
               </div>
             </div>
 
             <button
               onClick={() => setIsOpen(false)}
-              className="p-1.5 text-slate-400 hover:text-white rounded-lg bg-slate-800"
+              className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg bg-white border border-slate-200"
+              aria-label="Đóng cửa sổ tư vấn"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
 
           {/* Quick Action Chips */}
-          <div className="p-2.5 bg-slate-950/60 border-b border-slate-800/80 flex items-center space-x-1.5 overflow-x-auto text-[10px] font-semibold text-slate-300">
-            <button
-              onClick={() => handleSend("Phân tích khu đất 5x15m")}
-              className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-400 shrink-0"
-            >
-              Phân tích khu đất
-            </button>
-            <button
-              onClick={() => handleSend("Tính dự toán nhà 2 tầng")}
-              className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 shrink-0"
-            >
-              Dự toán chi phí
-            </button>
-            <button
-              onClick={() => handleSend("Tư vấn phong thủy tuổi 1988")}
-              className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 shrink-0"
-            >
-              Phong thủy
-            </button>
+          <div className="p-2.5 bg-slate-50/50 border-b border-slate-200 flex items-center space-x-1.5 overflow-x-auto text-[10px] font-semibold text-slate-600">
+            {QUICK_ACTIONS.map((action) => (
+              <button
+                key={action}
+                onClick={() => handleSend(action)}
+                disabled={isLoading}
+                className="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 shrink-0 border border-blue-200 disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
+              >
+                {action.length > 20 ? action.slice(0, 20) + "…" : action}
+              </button>
+            ))}
           </div>
 
           {/* Messages Scroll Area */}
@@ -117,36 +136,49 @@ export const FloatingAIAssistant: React.FC = () => {
             {messages.map((m) => (
               <div
                 key={m.id}
-                className={`flex ${
-                  m.sender === "user" ? "justify-end" : "justify-start"
-                }`}
+                className={`flex ${m.sender === "user" ? "justify-end" : "justify-start"}`}
               >
                 <div
-                  className={`max-w-[80%] p-3 rounded-2xl ${
+                  className={`max-w-[80%] p-3 rounded-2xl whitespace-pre-wrap leading-relaxed ${
                     m.sender === "user"
-                      ? "bg-amber-500 text-slate-950 font-semibold rounded-br-xs"
-                      : "bg-slate-800 text-slate-200 border border-slate-700/80 rounded-bl-xs"
+                      ? "bg-blue-600 text-white font-semibold rounded-br-sm"
+                      : "bg-slate-100 text-slate-800 border border-slate-200 rounded-bl-sm"
                   }`}
                 >
                   {m.text}
                 </div>
               </div>
             ))}
+
+            {/* Loading indicator */}
+            {isLoading && (
+              <div className="flex justify-start">
+                <div className="bg-slate-100 border border-slate-200 rounded-2xl rounded-bl-sm px-4 py-3 flex items-center space-x-2">
+                  <Loader2 className="w-3.5 h-3.5 text-blue-600 animate-spin" />
+                  <span className="text-slate-500 text-[11px]">Đang tìm thông tin phù hợp...</span>
+                </div>
+              </div>
+            )}
+
+            <div ref={messagesEndRef} />
           </div>
 
           {/* Input Box */}
-          <div className="p-3 bg-slate-950 border-t border-slate-800 flex items-center space-x-2">
+          <div className="p-3 bg-slate-50 border-t border-slate-200 flex items-center space-x-2">
             <input
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && handleSend()}
-              placeholder="Hỏi AI về chi phí, mẫu nhà, phong thủy..."
-              className="flex-1 bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 outline-none focus:border-amber-500"
+              onKeyDown={handleKeyDown}
+              disabled={isLoading}
+              placeholder="Bạn muốn hỏi gì về ngôi nhà của mình?"
+              className="flex-1 bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800 placeholder-slate-400 outline-none focus:border-blue-500 shadow-xs disabled:opacity-60"
             />
             <button
               onClick={() => handleSend()}
-              className="p-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold"
+              disabled={isLoading || !input.trim()}
+              className="p-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold shadow-xs disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+              aria-label="Gửi tin nhắn"
             >
               <Send className="w-4 h-4" />
             </button>

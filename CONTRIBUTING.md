@@ -1,6 +1,6 @@
 # Contributing
 
-Thank you for your interest in contributing to the Full Stack FastAPI Template! 🙇
+Thank you for your interest in contributing to AI Construction Advisor! 🙇
 
 ## Discussions First
 
@@ -18,7 +18,7 @@ If you would like to add a new dependency, create a new [Discussion](https://git
 
 ## Developing
 
-For detailed instructions on setting up your development environment, running the stack, linting, pre-commit hooks, and more, see the [Development Guide](development.md).
+For detailed instructions on setting up your development environment, running the stack, linting, pre-commit hooks, and more, see the [Development Guide](docs/development.md).
 
 ## Pull Requests
 
