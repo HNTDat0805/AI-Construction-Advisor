@@ -1,11 +1,13 @@
-"""AI Provider Abstraction and Concrete Implementations (Mock, OpenRouter, Gemini)."""
+"""Google Gemini AI Provider Implementation using official google-genai SDK."""
 
 import json
 import logging
 from abc import ABC, abstractmethod
 from typing import Any
 
-import httpx
+from google import genai
+from google.genai import types
+from pydantic import BaseModel, Field
 
 from app.core.config import settings
 from app.models import HousePlan, LandAnalysisInput
@@ -13,28 +15,53 @@ from app.models import HousePlan, LandAnalysisInput
 logger = logging.getLogger(__name__)
 
 
+class GeminiAPIError(Exception):
+    """Raised when Google Gemini API request fails or encounters network/rate-limit issues."""
+
+    pass
+
+
+class GeminiConfigurationError(Exception):
+    """Raised when Gemini configuration (e.g. API key) is missing or invalid."""
+
+    pass
+
+
+class CandidateEvaluation(BaseModel):
+    code: str = Field(description="Mã mẫu nhà ứng viên")
+    match_score: float = Field(description="Điểm phần trăm phù hợp từ 0.0 đến 100.0")
+    reasons: list[str] = Field(
+        default_factory=list,
+        description="Danh sách lý do đánh giá đề xuất mẫu nhà",
+    )
+    warnings: list[str] = Field(
+        default_factory=list,
+        description="Danh sách cảnh báo hoặc điểm chưa khớp",
+    )
+
+
+class CandidateEvaluationList(BaseModel):
+    evaluations: list[CandidateEvaluation] = Field(default_factory=list)
+
+
 class BaseAIProvider(ABC):
     @abstractmethod
     def rank_and_explain_candidates(
         self, candidates: list[HousePlan], input_data: LandAnalysisInput
-    ) -> list[dict[str, Any]] | None:
-        """Returns ranked candidates with match_score (0-100), reasons, and warnings.
-
-        Returns None if provider fails or times out.
-        """
+    ) -> list[dict[str, Any]]:
+        """Returns ranked candidates with match_score (0-100), reasons, and warnings."""
         pass
 
 
 class MockAIProvider(BaseAIProvider):
-    """Deterministic Mock AI Provider for offline testing and fallback."""
+    """Deterministic Mock AI Provider for offline testing."""
 
     def rank_and_explain_candidates(
         self, candidates: list[HousePlan], input_data: LandAnalysisInput
-    ) -> list[dict[str, Any]] | None:
+    ) -> list[dict[str, Any]]:
         results: list[dict[str, Any]] = []
 
         for plan in candidates:
-            # Deterministic scoring algorithm
             score = 100.0
             reasons: list[str] = []
             warnings: list[str] = []
@@ -42,7 +69,6 @@ class MockAIProvider(BaseAIProvider):
             # Floor match
             floor_diff = abs(plan.number_of_floors - input_data.desired_floors)
             if floor_diff == 0:
-                score -= 0
                 reasons.append(
                     f"Số tầng ({plan.number_of_floors} tầng) đúng khớp với yêu cầu gia chủ."
                 )
@@ -96,19 +122,30 @@ class MockAIProvider(BaseAIProvider):
         return results
 
 
-class OpenRouterAIProvider(BaseAIProvider):
-    """OpenRouter Provider with structured JSON prompt and strict timeout."""
+class GeminiAIProvider(BaseAIProvider):
+    """Official Google Gemini Provider using google-genai SDK with structured JSON output."""
 
-    def __init__(self, api_key: str | None = None) -> None:
-        self.api_key = api_key or settings.AI_API_KEY
-        self.url = "https://openrouter.ai/api/v1/chat/completions"
+    def __init__(
+        self,
+        api_key: str | None = None,
+        model: str | None = None,
+        timeout: int | None = None,
+    ) -> None:
+        self.api_key = api_key or settings.GEMINI_API_KEY
+        self.model = model or settings.GEMINI_MODEL
+        self.timeout = timeout or settings.GEMINI_TIMEOUT_SECONDS
+
+    def _get_client(self) -> genai.Client:
+        if not self.api_key:
+            raise GeminiConfigurationError(
+                "GEMINI_API_KEY chưa được cấu hình trong môi trường hệ thống."
+            )
+        return genai.Client(api_key=self.api_key)
 
     def rank_and_explain_candidates(
         self, candidates: list[HousePlan], input_data: LandAnalysisInput
-    ) -> list[dict[str, Any]] | None:
-        if not self.api_key:
-            logger.warning("OpenRouter API key missing, falling back to mock provider")
-            return None
+    ) -> list[dict[str, Any]]:
+        client = self._get_client()
 
         candidates_payload = [
             {
@@ -124,53 +161,74 @@ class OpenRouterAIProvider(BaseAIProvider):
             for p in candidates
         ]
 
-        system_prompt = (
-            "Bạn là chuyên gia kiến trúc AI. Hãy xếp hạng và đưa ra đánh giá cho các mẫu nhà phù hợp với khu đất của khách hàng. "
-            'Trả về JSON duy nhất có cấu trúc: [{"code": "...", "match_score": 85.0, "reasons": ["..."], "warnings": ["..."]}]'
-        )
-        user_prompt = (
-            f"Khu đất: {input_data.land_width}x{input_data.land_length}m ({input_data.land_area}m²). "
-            f"Nhu cầu: {input_data.desired_floors} tầng, {input_data.bedroom_count} phòng ngủ, ngân sách {input_data.estimated_budget} VNĐ.\n"
-            f"Danh sách mẫu nhà ứng viên: {json.dumps(candidates_payload, ensure_ascii=False)}"
+        system_instruction = (
+            "Bạn là chuyên gia kiến trúc AI hàng đầu. Hãy xếp hạng và phân tích đánh giá mức độ phù hợp cho các mẫu nhà ứng viên theo nhu cầu khách hàng.\n"
+            "Chỉ trả về JSON khớp cấu trúc schema CandidateEvaluationList."
         )
 
-        headers = {
-            "Authorization": f"Bearer {self.api_key}",
-            "Content-Type": "application/json",
-        }
-        body = {
-            "model": "google/gemini-2.5-flash",
-            "messages": [
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": user_prompt},
-            ],
-            "response_format": {"type": "json_object"},
-        }
+        user_prompt = (
+            f"Thông tin mảnh đất: Kích thước {input_data.land_width}x{input_data.land_length}m (Tổng diện tích: {input_data.land_area}m²).\n"
+            f"Nhu cầu khách hàng: Số tầng mong muốn={input_data.desired_floors}, Số phòng ngủ={input_data.bedroom_count}, Số phòng vệ sinh={input_data.bathroom_count}, Ngân sách ước tính={input_data.estimated_budget:,.0f} VNĐ.\n"
+            f"Danh sách các mẫu nhà ứng viên hợp lệ:\n{json.dumps(candidates_payload, ensure_ascii=False, indent=2)}"
+        )
+
+        config = types.GenerateContentConfig(
+            system_instruction=system_instruction,
+            response_mime_type="application/json",
+            response_schema=CandidateEvaluationList,
+            temperature=0.2,
+        )
 
         try:
-            with httpx.Client(timeout=settings.AI_TIMEOUT_SECONDS) as client:
-                resp = client.post(self.url, headers=headers, json=body)
-                if resp.status_code != 200:
-                    logger.error(f"OpenRouter API error status: {resp.status_code}")
-                    return None
+            logger.info(
+                "Calling Google Gemini API model=%s timeout=%ds",
+                self.model,
+                self.timeout,
+            )
+            response = client.models.generate_content(
+                model=self.model,
+                contents=user_prompt,
+                config=config,
+            )
 
-                data = resp.json()
-                content = data["choices"][0]["message"]["content"]
-                parsed = json.loads(content)
-                if isinstance(parsed, dict) and "recommendations" in parsed:
-                    parsed = parsed["recommendations"]
-                if isinstance(parsed, list):
-                    return parsed
-                return None
+            if not response.text:
+                raise GeminiAPIError(
+                    "Phản hồi từ Google Gemini API rỗng hoặc bị chặn bởi bộ lọc an toàn."
+                )
+
+            parsed_data = json.loads(response.text)
+
+            # Extract evaluation items
+            raw_items = (
+                parsed_data.get("evaluations", [])
+                if isinstance(parsed_data, dict)
+                else parsed_data
+            )
+
+            evaluations: list[dict[str, Any]] = []
+            for item in raw_items:
+                if isinstance(item, dict) and "code" in item:
+                    evaluations.append(
+                        {
+                            "code": item["code"],
+                            "match_score": float(item.get("match_score", 80.0)),
+                            "reasons": item.get("reasons", []),
+                            "warnings": item.get("warnings", []),
+                        }
+                    )
+
+            evaluations.sort(key=lambda x: x["match_score"], reverse=True)
+            return evaluations
+
         except Exception as e:
-            logger.error(f"OpenRouter call failed or timed out: {e}")
-            return None
+            logger.error("Gemini API call failed: %s", str(e))
+            if isinstance(e, GeminiConfigurationError | GeminiAPIError):
+                raise
+            raise GeminiAPIError(
+                f"Lỗi kết nối hoặc xử lý từ Gemini API: {str(e)}"
+            ) from e
 
 
-def get_ai_provider() -> BaseAIProvider:
-    provider_name = settings.AI_PROVIDER.lower()
-    if provider_name == "openrouter":
-        return OpenRouterAIProvider()
-    elif provider_name == "gemini":
-        return OpenRouterAIProvider()  # Uses OpenRouter API compatibility layer
-    return MockAIProvider()
+def get_ai_provider() -> GeminiAIProvider:
+    """Returns the official production Gemini AI Provider."""
+    return GeminiAIProvider()

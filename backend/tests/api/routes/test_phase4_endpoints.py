@@ -32,7 +32,13 @@ def test_calculate_schedule_endpoint(client: TestClient) -> None:
     assert data["total_calendar_days"] > 0
 
 
-def test_generate_proposal_endpoint(client: TestClient) -> None:
+def test_generate_proposal_endpoint(client: TestClient, monkeypatch) -> None:
+    from app.services.ai_service import MockAIProvider
+
+    monkeypatch.setattr(
+        "app.services.recommendation.get_ai_provider", lambda: MockAIProvider()
+    )
+
     payload = {
         "land_width": 5.0,
         "land_length": 20.0,

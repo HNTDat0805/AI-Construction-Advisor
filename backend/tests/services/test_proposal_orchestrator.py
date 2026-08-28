@@ -2,10 +2,17 @@ import pytest
 from sqlmodel import Session, select
 
 from app.models import FinalProposalRequest, HousePlan
+from app.services.ai_service import MockAIProvider
 from app.services.proposal_orchestrator import ProposalOrchestrator
 
 
-def test_proposal_orchestrator_recommendation_flow(db: Session) -> None:
+def test_proposal_orchestrator_recommendation_flow(
+    db: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(
+        "app.services.recommendation.get_ai_provider", lambda: MockAIProvider()
+    )
+
     req = FinalProposalRequest(
         land_width=5.0,
         land_length=15.0,
@@ -19,7 +26,7 @@ def test_proposal_orchestrator_recommendation_flow(db: Session) -> None:
     assert resp.land_analysis.land_area == 75.0
     assert resp.selected_house_plan is not None
     assert len(resp.recommendations) > 0
-    assert resp.recommendation_source in ("ai_ranked", "deterministic_fallback")
+    assert resp.recommendation_source == "ai_ranked"
     assert resp.material_quantity.total_construction_area > 0
     assert resp.cost_estimate.total_cost > 0
     assert resp.feng_shui.cung_menh == "Ly"

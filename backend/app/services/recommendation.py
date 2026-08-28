@@ -1,4 +1,4 @@
-"""House Plan Recommendation Engine (Deterministic Filtering + AI Personalization & Safety Gate)."""
+"""House Plan Recommendation Engine (Deterministic Filtering + Gemini AI Personalization & Safety Gate)."""
 
 import logging
 from typing import Any
@@ -13,7 +13,11 @@ from app.models import (
     HouseRecommendationResponse,
     LandAnalysisInput,
 )
-from app.services.ai_service import MockAIProvider, get_ai_provider
+from app.services.ai_service import (
+    BaseAIProvider,
+    GeminiAPIError,
+    get_ai_provider,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -42,7 +46,10 @@ class RecommendationEngine:
 
     @classmethod
     def recommend(
-        cls, session: Session, request: HouseRecommendationRequest
+        cls,
+        session: Session,
+        request: HouseRecommendationRequest,
+        provider: BaseAIProvider | None = None,
     ) -> HouseRecommendationResponse:
         input_data = request.land_analysis
 
@@ -57,39 +64,33 @@ class RecommendationEngine:
 
         candidate_map = {p.code: p for p in candidate_plans}
 
-        # 2. AI Personalization & Ranking
-        ai_provider = get_ai_provider()
+        # 2. AI Personalization & Ranking via Gemini Provider
+        ai_provider = provider or get_ai_provider()
         ai_results = ai_provider.rank_and_explain_candidates(
             candidate_plans, input_data
         )
-        source = "ai_ranked"
 
-        # 3. Deterministic Safety Validation (Reject ineligible candidates from AI)
+        if ai_results is None:
+            raise GeminiAPIError(
+                "Gemini AI provider returned invalid or empty results."
+            )
+
+        # 3. Deterministic Safety Validation (Reject any hallucinated codes outside candidate_map)
         valid_ai_results: list[dict[str, Any]] = []
-        if ai_results:
-            for item in ai_results:
-                code = item.get("code")
-                # AI cannot introduce candidates outside eligible candidate_map
-                if code and code in candidate_map:
-                    valid_ai_results.append(item)
+        for item in ai_results:
+            code = item.get("code")
+            if code and code in candidate_map:
+                valid_ai_results.append(item)
 
-        # 4. Fallback to Deterministic Algorithm if AI provider failed or was rejected
         if not valid_ai_results:
-            logger.info(
-                "AI provider returned empty or invalid results. Fallback to deterministic scoring."
+            raise GeminiAPIError(
+                "Tất cả gợi ý từ AI đã bị từ chối do không khớp với danh sách mẫu nhà được duyệt."
             )
-            mock_provider = MockAIProvider()
-            valid_ai_results = (
-                mock_provider.rank_and_explain_candidates(candidate_plans, input_data)
-                or []
-            )
-            source = "deterministic_fallback"
 
-        # 5. Build response object
+        # 4. Build response object
         recommendations: list[HouseRecommendation] = []
         for res in valid_ai_results:
             plan = candidate_map[res["code"]]
-            # Convert SQLModel relationship rooms to public model
             plan_public = HousePlanPublic.model_validate(plan)
             recommendations.append(
                 HouseRecommendation(
@@ -106,5 +107,5 @@ class RecommendationEngine:
         return HouseRecommendationResponse(
             recommendations=recommendations,
             total_candidates_evaluated=len(candidate_plans),
-            recommendation_source=source,
+            recommendation_source="ai_ranked",
         )

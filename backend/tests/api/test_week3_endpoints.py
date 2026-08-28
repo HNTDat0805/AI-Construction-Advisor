@@ -28,7 +28,13 @@ def test_list_house_plans_endpoint(client: TestClient) -> None:
     assert data["count"] > 0
 
 
-def test_recommend_house_plans_endpoint(client: TestClient) -> None:
+def test_recommend_house_plans_endpoint(client: TestClient, monkeypatch) -> None:
+    from app.services.ai_service import MockAIProvider
+
+    monkeypatch.setattr(
+        "app.services.recommendation.get_ai_provider", lambda: MockAIProvider()
+    )
+
     payload = {
         "land_analysis": {
             "land_area": 100.0,
