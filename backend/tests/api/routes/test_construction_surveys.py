@@ -483,3 +483,211 @@ def test_delete_construction_survey_not_found(
     )
     assert response.status_code == 404
     assert response.json()["detail"] == "Construction survey not found"
+
+
+def test_create_survey_with_desired_rooms(client: TestClient) -> None:
+    data = {
+        "land_area": 100.0,
+        "land_length": 20.0,
+        "land_width": 5.0,
+        "owner_age": 40,
+        "number_of_floors": 3,
+        "bedroom_count": 4,
+        "bathroom_count": 3,
+        "budget": 2500000000.0,
+        "desired_rooms": [
+            "living_room",
+            "kitchen",
+            "dining_room",
+            "worship_room",
+            "garage",
+            "laundry_room",
+            "garden",
+            "other",
+        ],
+        "additional_requirements": "Không gian hiện đại, thoáng mát",
+    }
+    response = client.post(
+        f"{settings.API_V1_STR}/construction-surveys/",
+        json=data,
+    )
+    assert response.status_code == 200
+    content = response.json()
+    assert content["desired_rooms"] == data["desired_rooms"]
+
+
+def test_create_survey_invalid_desired_room_type(client: TestClient) -> None:
+    data = {
+        "land_area": 100.0,
+        "land_length": 20.0,
+        "land_width": 5.0,
+        "owner_age": 40,
+        "number_of_floors": 3,
+        "bedroom_count": 4,
+        "bathroom_count": 3,
+        "budget": 2500000000.0,
+        "desired_rooms": ["invalid_room_type"],
+    }
+    response = client.post(
+        f"{settings.API_V1_STR}/construction-surveys/",
+        json=data,
+    )
+    assert response.status_code == 422
+
+
+def test_create_survey_duplicate_desired_rooms(client: TestClient) -> None:
+    data = {
+        "land_area": 100.0,
+        "land_length": 20.0,
+        "land_width": 5.0,
+        "owner_age": 40,
+        "number_of_floors": 3,
+        "bedroom_count": 4,
+        "bathroom_count": 3,
+        "budget": 2500000000.0,
+        "desired_rooms": ["kitchen", "kitchen"],
+    }
+    response = client.post(
+        f"{settings.API_V1_STR}/construction-surveys/",
+        json=data,
+    )
+    assert response.status_code == 422
+
+
+def test_create_survey_invalid_owner_age_bounds(client: TestClient) -> None:
+    # Under minimum (18)
+    data_young = {
+        "land_area": 100.0,
+        "land_length": 20.0,
+        "land_width": 5.0,
+        "owner_age": 15,
+        "number_of_floors": 2,
+        "bedroom_count": 2,
+        "bathroom_count": 1,
+        "budget": 1000000000.0,
+    }
+    res_young = client.post(
+        f"{settings.API_V1_STR}/construction-surveys/", json=data_young
+    )
+    assert res_young.status_code == 422
+
+    # Over maximum (120)
+    data_old = {
+        "land_area": 100.0,
+        "land_length": 20.0,
+        "land_width": 5.0,
+        "owner_age": 130,
+        "number_of_floors": 2,
+        "bedroom_count": 2,
+        "bathroom_count": 1,
+        "budget": 1000000000.0,
+    }
+    res_old = client.post(f"{settings.API_V1_STR}/construction-surveys/", json=data_old)
+    assert res_old.status_code == 422
+
+
+def test_create_survey_invalid_floor_bounds(client: TestClient) -> None:
+    # Less than minimum floors (1)
+    data_zero_floors = {
+        "land_area": 100.0,
+        "land_length": 20.0,
+        "land_width": 5.0,
+        "owner_age": 30,
+        "number_of_floors": 0,
+        "bedroom_count": 2,
+        "bathroom_count": 1,
+        "budget": 1000000000.0,
+    }
+    res_zero = client.post(
+        f"{settings.API_V1_STR}/construction-surveys/", json=data_zero_floors
+    )
+    assert res_zero.status_code == 422
+
+    # More than maximum floors (50)
+    data_too_many_floors = {
+        "land_area": 100.0,
+        "land_length": 20.0,
+        "land_width": 5.0,
+        "owner_age": 30,
+        "number_of_floors": 60,
+        "bedroom_count": 2,
+        "bathroom_count": 1,
+        "budget": 1000000000.0,
+    }
+    res_many = client.post(
+        f"{settings.API_V1_STR}/construction-surveys/", json=data_too_many_floors
+    )
+    assert res_many.status_code == 422
+
+
+def test_create_survey_negative_bedroom_count(client: TestClient) -> None:
+    data = {
+        "land_area": 100.0,
+        "land_length": 20.0,
+        "land_width": 5.0,
+        "owner_age": 30,
+        "number_of_floors": 2,
+        "bedroom_count": -1,
+        "bathroom_count": 1,
+        "budget": 1000000000.0,
+    }
+    res = client.post(f"{settings.API_V1_STR}/construction-surveys/", json=data)
+    assert res.status_code == 422
+
+
+def test_create_survey_invalid_budget(client: TestClient) -> None:
+    data = {
+        "land_area": 100.0,
+        "land_length": 20.0,
+        "land_width": 5.0,
+        "owner_age": 30,
+        "number_of_floors": 2,
+        "bedroom_count": 2,
+        "bathroom_count": 1,
+        "budget": 0,
+    }
+    res = client.post(f"{settings.API_V1_STR}/construction-surveys/", json=data)
+    assert res.status_code == 422
+
+
+def test_update_survey_desired_rooms(
+    client: TestClient, superuser_token_headers: dict[str, str], db: Session
+) -> None:
+    survey_in = ConstructionSurveyCreate(
+        land_area=100.0,
+        land_length=20.0,
+        land_width=5.0,
+        owner_age=35,
+        number_of_floors=2,
+        bedroom_count=3,
+        bathroom_count=2,
+        budget=1500000000.0,
+        desired_rooms=["living_room", "kitchen"],
+    )
+    survey = create_construction_survey(session=db, survey_in=survey_in)
+
+    update_payload = {"desired_rooms": ["living_room", "kitchen", "garage", "office"]}
+    response = client.put(
+        f"{settings.API_V1_STR}/construction-surveys/{survey.id}",
+        headers=superuser_token_headers,
+        json=update_payload,
+    )
+    assert response.status_code == 200
+    content = response.json()
+    assert content["desired_rooms"] == update_payload["desired_rooms"]
+
+
+def test_db_persistence_desired_rooms(db: Session) -> None:
+    survey_in = ConstructionSurveyCreate(
+        land_area=100.0,
+        land_length=20.0,
+        land_width=5.0,
+        owner_age=35,
+        number_of_floors=2,
+        bedroom_count=3,
+        bathroom_count=2,
+        budget=1500000000.0,
+        desired_rooms=["worship_room", "garden"],
+    )
+    survey = create_construction_survey(session=db, survey_in=survey_in)
+    assert survey.desired_rooms == ["worship_room", "garden"]

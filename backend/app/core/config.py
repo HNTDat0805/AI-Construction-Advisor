@@ -34,6 +34,14 @@ class Settings(BaseSettings):
         "postgresql+psycopg://postgres:changethis@localhost:5432/app"
     )
 
+    # Domain validation constants for Construction Survey
+    SURVEY_MIN_OWNER_AGE: int = 18
+    SURVEY_MAX_OWNER_AGE: int = 120
+    SURVEY_MIN_FLOORS: int = 1
+    SURVEY_MAX_FLOORS: int = 50
+    LAND_AREA_TOLERANCE_RATIO: float = 0.25
+    LAND_AREA_TOLERANCE_ABSOLUTE: float = 5.0
+
     @field_validator("DATABASE_URL", mode="before")
     @classmethod
     def _use_psycopg_driver(cls, value: str | PostgresDsn) -> str:
